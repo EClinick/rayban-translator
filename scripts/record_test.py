@@ -16,7 +16,8 @@ import time
 import wave
 from pathlib import Path
 
-import _coreaudio as ca
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from translator import coreaudio as ca  # noqa: E402
 
 try:
     import numpy as np

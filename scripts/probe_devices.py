@@ -7,8 +7,10 @@ import argparse
 import re
 import subprocess
 import sys
+from pathlib import Path
 
-import _coreaudio as ca
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from translator import coreaudio as ca  # noqa: E402
 
 BOLD, GREEN, YELLOW, RESET = (
     ("\033[1m", "\033[32m", "\033[33m", "\033[0m") if sys.stdout.isatty() else ("", "", "", "")

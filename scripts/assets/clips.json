@@ -1,0 +1,12 @@
+[
+  {"file": "th1.wav", "language": "th", "text": "ขอโทษครับ สถานีรถไฟฟ้าที่ใกล้ที่สุดอยู่ที่ไหนครับ", "translation": "Excuse me, where is the nearest train station?"},
+  {"file": "th2.wav", "language": "th", "text": "อันนี้ราคาเท่าไหร่ครับ", "translation": "How much is this?"},
+  {"file": "th3.wav", "language": "th", "text": "วันนี้อากาศร้อนมาก อยากดื่มน้ำเย็นๆ", "translation": "It's very hot today. I want a cold drink."},
+  {"file": "th4.wav", "language": "th", "text": "พรุ่งนี้เราเจอกันที่ร้านกาแฟตอนบ่ายสองโมงนะ", "translation": "Let's meet at the coffee shop at two tomorrow afternoon."},
+  {"file": "th5.wav", "language": "th", "text": "ผมไม่กินเผ็ดครับ ขอแบบไม่ใส่พริก", "translation": "I don't eat spicy food. Without chili, please."},
+  {"file": "en1.wav", "language": "en", "text": "Excuse me, how much does this cost, and can I pay by card?", "translation": "ขอโทษครับ อันนี้ราคาเท่าไหร่ จ่ายด้วยบัตรได้ไหมครับ"},
+  {"file": "en2.wav", "language": "en", "text": "Where is the nearest train station?", "translation": "สถานีรถไฟที่ใกล้ที่สุดอยู่ที่ไหนครับ"},
+  {"file": "en3.wav", "language": "en", "text": "I would like a table for two people, please.", "translation": "ขอโต๊ะสำหรับสองคนครับ"},
+  {"file": "en4.wav", "language": "en", "text": "What time does the market open tomorrow morning?", "translation": "พรุ่งนี้เช้าตลาดเปิดกี่โมงครับ"},
+  {"file": "en5.wav", "language": "en", "text": "I am allergic to peanuts, so please do not add any.", "translation": "ผมแพ้ถั่วลิสง กรุณาอย่าใส่นะครับ"}
+]
