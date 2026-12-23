@@ -1,5 +1,5 @@
 #!/bin/bash
-# Sets up everything inside this folder: Python 3.12, .venv, and the macOS voice helper.
+# Sets up everything inside this folder: Python 3.12, .venv, the macOS voice helper and test clips.
 # No root, nothing installed system-wide. Safe to run again.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,4 +18,5 @@ fi
 "$uv" pip install --quiet --python .venv/bin/python -r requirements.txt
 mkdir -p build
 swiftc -swift-version 5 -O native/apple_tts.swift -o build/apple_tts
+scripts/make_test_wavs.sh
 echo "Ready: $(.venv/bin/python --version) in .venv"

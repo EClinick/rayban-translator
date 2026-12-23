@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time each stage with the bundled synthetic clips.
+"""Time each stage with synthetic clips that scripts/setup.sh generates.
 
   stt        speech end to final text, replaying clips at real-time speed
   translate  first token and full text; skipped when not signed in with ChatGPT
@@ -37,7 +37,10 @@ SKIP = ("  SKIPPED: not signed in with ChatGPT. Run .venv/bin/python scripts/cha
 
 
 def read_clip(clip: dict) -> np.ndarray:
-    with wave.open(str(ASSETS / clip["file"])) as wav:
+    path = ASSETS / clip["file"]
+    if not path.exists():
+        raise SetupError(f"Test clip {clip['file']} is missing. Run scripts/make_test_wavs.sh.")
+    with wave.open(str(path)) as wav:
         if (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) != (STT_RATE, 1, 2):
             raise SetupError(f"{clip['file']} must be 16 kHz mono 16-bit.")
         return np.frombuffer(wav.readframes(wav.getnframes()), "<i2").astype(np.float32) / 32768
