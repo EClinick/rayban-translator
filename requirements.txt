@@ -1,6 +1,15 @@
-# Used by scripts/record_test.py
-numpy>=1.26
-sounddevice>=0.5
-# Used by scripts/latency_bench.py
-websockets>=14,<18
-certifi
+# scripts/setup.sh installs these into .venv with its own Python 3.12.
+# Audio
+numpy>=2.0,<3
+sounddevice>=0.5,<0.6
+soxr>=1.0,<2
+# On-device speech recognition
+onnxruntime>=1.24,<2
+sherpa-onnx==2.0.4
+sentencepiece>=0.2,<1
+# On-device speech synthesis
+kokoro-onnx==0.6.1
+fastthaig2p @ https://github.com/awslabs/FastThaiG2P/archive/e739b07101fe4bd62ed2efb48361b7680bc3d330.zip
+# Sign in with ChatGPT and the Responses API
+httpx>=0.27,<1
+PyJWT[crypto]>=2.9,<3

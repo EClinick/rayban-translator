@@ -1,6 +1,9 @@
 .venv/
+.tools/
+build/
+logs/
+probe_output/
 __pycache__/
 *.pyc
 .DS_Store
 .env
-probe_output/

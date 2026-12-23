@@ -1,11 +1,21 @@
 #!/bin/bash
-# Creates .venv in this repo and installs requirements.txt into it. No root, nothing global.
+# Sets up everything inside this folder: Python 3.12, .venv, and the macOS voice helper.
+# No root, nothing installed system-wide. Safe to run again.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
-  echo "Python 3.9 or later is needed. Run 'xcode-select --install', then try again." >&2
+if ! xcode-select -p >/dev/null 2>&1; then
+  echo "Apple's command line tools are missing. Run 'xcode-select --install', then try again." >&2
   exit 2
 fi
-python3 -m venv .venv
-.venv/bin/python -m pip install --quiet --disable-pip-version-check -r requirements.txt
+export UV_PYTHON_INSTALL_DIR="$PWD/.tools/python"
+if command -v uv >/dev/null; then
+  uv=uv
+else
+  [ -x .tools/uv/bin/uv ] || { python3 -m venv .tools/uv && .tools/uv/bin/pip install -q uv; }
+  uv=.tools/uv/bin/uv
+fi
+"$uv" venv --quiet --allow-existing --python 3.12 .venv
+"$uv" pip install --quiet --python .venv/bin/python -r requirements.txt
+mkdir -p build
+swiftc -swift-version 5 -O native/apple_tts.swift -o build/apple_tts
 echo "Ready: $(.venv/bin/python --version) in .venv"

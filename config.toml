@@ -1,0 +1,45 @@
+# "local-pipeline" runs the three stages below. The other names are speech-to-speech services that
+# would replace all three at once. They are placeholders: choosing one explains that and stops.
+#   gpt-realtime-translate, soniox, gemini-live-translate
+backend = "local-pipeline"
+
+[audio]
+# Part of a device name, or "glasses".
+input = "glasses"
+output = "glasses"
+
+[pipeline]
+translator = "chatgpt"
+# Silence that ends a phrase. Shorter is faster but splits people who pause.
+end_silence_s = 0.25
+# Logs never include what was said unless this is true.
+log_text = false
+
+[stt]
+th = "typhoon"
+en = "nemotron"
+
+[tts]
+# "apple" starts in milliseconds. "kokoro-thai" and "kokoro" sound more natural but start later.
+th = "apple"
+en = "apple"
+es = "apple"
+
+[translators.chatgpt]
+# "auto" picks the newest small model on the account and its lowest reasoning effort.
+model = "auto"
+effort = "auto"
+
+# Placeholders. Nothing below is read yet.
+[backends.gpt-realtime-translate]
+model = "gpt-realtime-translate"
+api_key_env = "OPENAI_API_KEY"
+
+[backends.soniox]
+stt_model = "stt-rt-v6"
+tts_model = "tts-rt-v2"
+api_key_env = "SONIOX_API_KEY"
+
+[backends.gemini-live-translate]
+model = "gemini-4-live-translate"
+api_key_env = "GEMINI_API_KEY"
