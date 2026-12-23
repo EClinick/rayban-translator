@@ -9,7 +9,7 @@ Written December 23, 2026. Nothing here has been tested on the real glasses, a r
 | Can the glasses be a plain Bluetooth headset for a Mac? | **Likely yes.** Meta documents it and others do it with Gen 2. Confirm with the scripts below. |
 | Can the glasses' mic hear the other person? | **Probably poorly.** In headset mode it is tuned to the wearer. This is the biggest product risk. |
 | Is there a protocol-level fallback? | Conceivable, but risky and hard. Not worth building on. |
-| Can translation run on a ChatGPT plan without an API key? | **Yes for text, on paper.** OpenAI documents a flow for open-source, locally run apps. This repo is private and has no licence, so settle that first. |
+| Can translation run on a ChatGPT plan without an API key? | **Yes for text, on paper.** OpenAI documents a flow for open-source, locally run apps. This repo is MIT licensed; make it public before signing in. |
 | Will it reach about 1 s end to end? | **Probably not yet.** Local stages take about 0.35 s. OpenAI's fastest model has a published first-token time of about 1.1 s, so expect roughly 1.6 to 1.8 s in the glasses. |
 
 **Recommended design:** Typhoon ASR Edge (Thai) or Nemotron Streaming (English) on the Mac, GPT-6 Luna through Sign in with ChatGPT, and Apple's built-in voices. Use the glasses' mic for the wearer and the Mac's mic, or a clip-on, for the partner.
@@ -134,7 +134,7 @@ Everything below follows OpenAI's [documentation](https://developers.openai.com/
 
 What you must do:
 
-1. **Settle eligibility.** The flow covers [open-source and locally hosted apps](https://developers.openai.com/siwc/token-sharing-open-source). This repo is private without a licence. Add an open-source licence and make it public, or ask OpenAI whether private personal use qualifies. A paid or hosted version needs their interest form.
+1. **Settle eligibility.** The flow covers [open-source and locally hosted apps](https://developers.openai.com/siwc/token-sharing-open-source). This repo now has an MIT licence. Make it public before signing in. A paid or hosted version needs their interest form.
 2. Run `.venv/bin/python scripts/chatgpt_login.py` and approve plan use in the browser.
 3. Check any limit for the app under ChatGPT Settings > Usage.
 
@@ -180,7 +180,7 @@ wearer:  glasses mic ---------+        |                             +-- Mac spe
 
 1. **Partner pickup** through the glasses' mic. Test this first.
 2. **First-token time** on the plan, which decides whether 1 s is possible.
-3. **Eligibility** of a private repo for plan sharing.
+3. **Eligibility** for plan sharing depends on the repo being public.
 4. **Plan limits** shared with Codex during long conversations.
 5. **Echo.** The prototype has no guard. If a mic hears the translated speech, it may translate it again.
 6. **Thai accuracy** on noisy streets and low-rate headset audio is untested.
