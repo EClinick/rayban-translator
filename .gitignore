@@ -5,7 +5,7 @@ __pycache__/
 *.pyc
 .DS_Store
 
-# Run logs and recordings. Only the synthetic clips in scripts/assets are kept.
+# Run logs and audio. Test clips are generated locally; Apple's licence bars publishing them.
 logs/
 *.jsonl
 probe_output/
@@ -14,7 +14,6 @@ probe_output/
 *.caf
 *.aiff
 *.mp3
-!scripts/assets/*.wav
 
 # Secrets and sign-in caches
 .env
