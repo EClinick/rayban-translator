@@ -1,0 +1,29 @@
+.venv/
+.tools/
+build/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Run logs and recordings. Only the synthetic clips in scripts/assets are kept.
+logs/
+*.jsonl
+probe_output/
+*.wav
+*.m4a
+*.caf
+*.aiff
+*.mp3
+!scripts/assets/*.wav
+
+# Secrets and sign-in caches
+.env
+.env.*
+!.env.example
+chatgpt.json
+auth.json
+*token.json
+*tokens.json
+credentials*.json
+*.pem
+*.key
