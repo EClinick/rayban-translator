@@ -1,0 +1,6 @@
+# Used by scripts/record_test.py
+numpy>=1.26
+sounddevice>=0.5
+# Used by scripts/latency_bench.py
+websockets>=14,<18
+certifi
