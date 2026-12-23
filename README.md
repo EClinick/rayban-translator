@@ -11,3 +11,7 @@ scripts/setup.sh
 ```
 
 Engines, audio devices and the backend are chosen in `config.toml`.
+
+## License
+
+[MIT](LICENSE)
