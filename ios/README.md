@@ -3,7 +3,7 @@
 The iPhone's mic hears the other person. The app recognizes the speech, translates it, and speaks the translation through your Meta glasses. English is recognized on the phone. Thai audio goes to Apple. See [Privacy](#privacy).
 
 - **Languages:** Thai and English, or Spanish and English. One direction at a time; the arrows button swaps it.
-- **Glasses:** any that connect as a Bluetooth headset with a mic, including Meta Ray-Ban Display and Ray-Ban Meta. The app never checks the model or name.
+- **Glasses:** any that connect as a Bluetooth headset with a mic, including Meta Ray-Ban Display and Ray-Ban Meta. The app never checks the model or name. [Captions in the lens](#captions-on-ray-ban-display) need Meta Ray-Ban Display and a one-time setup.
 - **Needs:** an iPhone with iOS 26 or later. Thai speech needs an internet connection. A free Apple ID is enough for the cable install.
 
 What has and has not been tested is listed [below](#tested-so-far).
@@ -13,6 +13,8 @@ There are two ways to install it: [TestFlight](#install-with-testflight-paid-acc
 ## Install with TestFlight (paid account)
 
 No cable or Developer Mode, and each build lasts 90 days. Do steps [1](#1-prepare-the-mac) and [2](#2-get-the-code) below first, signing in to Xcode with the Apple ID of the paid team.
+
+Meta says apps with its captions toolkit cannot be published on the App Store yet. Whether TestFlight accepts one is untested; if not, use the cable.
 
 1. **Set the team.** In `ios/Config/Local.xcconfig`, set `APP_BUNDLE_ID` to the bundle ID you want. Remove the `//` before `DEVELOPMENT_TEAM` and enter your 10-character Team ID from **Membership details** at [developer.apple.com/account](https://developer.apple.com/account).
 2. **Create the app record.** In [App Store Connect](https://appstoreconnect.apple.com), open **My Apps**, click **+**, then **New App**. Choose **iOS**, a name nobody else uses, your language, the bundle ID, and any SKU.
@@ -50,7 +52,7 @@ In Terminal:
 ```bash
 git clone https://github.com/EClinick/rayban-translator.git
 cd rayban-translator
-git checkout phase1-ios
+git checkout phase1-display-captions
 cp ios/Config/Local.example.xcconfig ios/Config/Local.xcconfig
 open -e ios/Config/Local.xcconfig
 ```
@@ -105,6 +107,89 @@ To use the app without ChatGPT, set **Translator** to **Apple Translation (offli
 
 To let the other person hear your translation, swap the direction and turn on **Always play through the iPhone** in Settings. While the iPhone's own speaker talks, the app mutes the mic so it does not translate itself. Anything said during that time is missed.
 
+## Captions on Ray-Ban Display
+
+Shows the translation in the lens while the glasses speak it, with Meta's [Wearables Device Access Toolkit](https://wearables.developer.meta.com/docs/develop/dat/display-overview/) (a developer preview). Captions are optional. Without this setup, or when captions fail, translation and sound work as before.
+
+**Cost:** nothing here asks for a payment, and Meta's setup pages mention no fee. The app installs with a free Apple ID as described above.
+
+**You have to do every step below yourself.** They need your Meta account, your ID and face, your iPhone and your glasses.
+
+### 1. Verify a Meta developer account
+
+Since December 9, 2026, Meta lets only [verified developer accounts](https://wearables.developer.meta.com/docs/develop/verification/) use Developer Mode. Business **or** identity verification is enough. As a private person, choose identity verification; you do not need a business.
+
+1. On a computer, open the [Wearables Developer Center](https://wearables.developer.meta.com) and sign in or register. It uses a *managed Meta account*, separate from your personal one, and guides you through creating it. The name must match your ID.
+2. Accept the terms and create an organization. Any name works.
+3. Open **Team > Verification > Individual Verification** and click **Verify my identity**. You need a government photo ID and a live selfie, and must be 18 or older. Meta says most decisions take a few minutes.
+4. Open **Team > Members** and click **Connect** in your own row. Enter the email of the **personal Meta account you use in the Meta AI app**, then click **Get link**. Open the link while signed in to that personal account and accept. The row then says **Connected**.
+
+You do not need to create a project, an app ID or a client token for your own use.
+
+### 2. Prepare Meta AI and the glasses
+
+1. Update the **Meta AI** app to version 302 or later, and the glasses to version 130 or later. The glasses' version is in Meta AI under **Devices > your glasses > gear > General > About > Version**. ([Meta's version list](https://wearables.developer.meta.com/docs/develop/dat/version-dependencies/))
+2. In Meta AI, open **Settings > App Info** and tap the **App version** number five times. Turn on **Developer Mode** and tap **Enable**.
+3. Put the glasses on, charged above 10%. On the same screen, tap the **install** button to put the Device Access Toolkit on the glasses. Allow the Wi-Fi prompt and keep Meta AI open until it finishes, about 10 seconds.
+
+### 3. Install this version and connect it
+
+1. Get the code and run the app as in [Install with a cable](#install-with-a-cable-free-apple-id). If you already have the folder:
+
+```bash
+cd rayban-translator
+git fetch origin
+git checkout phase1-display-captions
+git pull
+open ios/RayBanTranslator.xcodeproj
+```
+
+   Xcode downloads Meta's toolkit the first time. Keep your `Local.xcconfig`; it needs no new lines.
+2. With the glasses on and the iPhone online, open the app, tap the gear, and under **Captions** tap **Connect with Meta AI**. Allow **Bluetooth**.
+3. Meta AI opens. Approve **Live Translator**. The app comes back, and **Captions on glasses** turns on.
+4. Turn on **Also show what they said** if you want the original text above the translation.
+
+Developer Mode allows **one** connected app of this kind at a time. Connecting another one disconnects this one; tap **Connect with Meta AI** again.
+
+### What to expect
+
+- **Start** opens captions on the glasses, first with "Captions on". **Stop** closes them.
+- The lens shows the newest three short lines, with the phrase before in grey. It is redrawn at most twice a second.
+- After about 25 seconds without a change, the glasses turn the display off by themselves.
+- Folding the glasses or losing Bluetooth closes captions. They open again when the glasses are back.
+- Going back with two fingers on the touchpad closes captions until you tap **Show** in the app. The sound continues.
+- The main screen always says what captions are doing.
+
+| The app says | Do this |
+| --- | --- |
+| Not connected to Meta AI | Tap **Connect with Meta AI** in Settings |
+| Meta AI refused this app | Check step 1, and that Developer Mode is still on in Meta AI |
+| No glasses found | Open Meta AI and check that the glasses are connected there |
+| Meta's Device Access Toolkit is missing or outdated on the glasses | Repeat step 2.3 |
+| Update the glasses in the Meta AI app | Repeat step 2.1 |
+| These glasses have no display | Captions need Meta Ray-Ban Display |
+
+### Retest
+
+1. **Captions:** tap **Start** and have someone say a few Thai sentences. English captions should appear in the lens, and you should hear them as before.
+2. **Stop and Start:** captions close, then open again.
+3. **Reconnect:** while it runs, fold the glasses for 10 seconds, then put them on again. Captions should return without a tap.
+4. **Locked screen:** lock the iPhone and let them speak for a minute.
+5. **Display off:** let nobody speak for 30 seconds, then speak. Note whether the lens lights up by itself. Meta does not document this.
+6. **Without captions:** turn off **Captions on glasses** and check that the sound is unchanged.
+7. **Delay:** share the latency file from the chart button. `caption_shown` next to `audio_out` shows which came first.
+
+If something fails, note the text under **Captions on glasses**.
+
+### Values in Local.xcconfig
+
+Leave these out while you use Developer Mode. Without Developer Mode, the app must be registered as a project in the Wearables Developer Center, which also asks for an HTTPS link that this app does not have.
+
+| Name | Value |
+| --- | --- |
+| `META_APP_ID`, `CLIENT_TOKEN` | From the project's **Configuration** page. Set both or neither. Never commit them |
+| `DEVELOPMENT_TEAM`, `APP_BUNDLE_ID` | Must match the project if you have one |
+
 ## Export latency numbers
 
 Tap the chart button for the median and 90th percentile of each stage, then the share button. The same files are in the **Files** app under **On My iPhone > Live Translator**, named `latency-YYYYMMDD.jsonl`.
@@ -112,6 +197,8 @@ Tap the chart button for the median and 90th percentile of each stage, then the 
 They hold times and token counts. They hold what was said only if you turn on **Include what was said in the latency log**. On a Mac, `python3 scripts/latency_report.py FILE` prints the same table, so the numbers compare directly with Phase 0.
 
 Each line says how speech was recognized: `stt` and `stt_mode` (`on-device` or `server`). For server recognition, `stt_rolls` counts the requests finished since you tapped Start. The report lists each recognizer separately.
+
+`caption_shown` is when the glasses accepted the first caption of a phrase. It is missing when captions were off or too late.
 
 End to end runs from the end of speech to the moment sound should leave the speaker. The Bluetooth part is the delay that iOS reports, not a measurement.
 
@@ -140,6 +227,7 @@ If it says that Apple's recognition needs Dictation, turn on **Enable Dictation*
 | English speech | Stays on the iPhone |
 | Another language | On the iPhone, unless Settings shows **Online (Apple)** for it |
 | Text to translate | OpenAI, with your ChatGPT plan. With **Apple Translation (offline)** it stays on the iPhone |
+| Captions | The glasses, over Bluetooth, through Meta's toolkit. Its usage reports are turned off in the app. Connecting goes through the Meta AI app |
 | Recordings and latency logs | Stay on the iPhone until you share them |
 
 Tell the other person before you use it.
@@ -201,9 +289,10 @@ iOS 27 requires the entitlement `com.apple.developer.background-tasks.continued-
 | English to Thai, heard through Ray-Ban Display | Works on an iPhone |
 | Thai through Apple's servers, with the app's recognizer code | Works on macOS with a synthetic voice, including cuts at pauses and in mid-speech |
 | English recognition with the app's recognizer code | Works on macOS |
+| Captions, with the glasses that Meta's toolkit simulates | Work in the simulator, including folding and an outdated toolkit |
 | ChatGPT sign-in page | Opens from the app; a complete sign-in is not confirmed |
 
-**Not tested yet:** Thai to English on an iPhone, Apple's rate limit and a real network outage (both only simulated), a locked screen, and calls and Siri. The simulator lists Thai as an on-device language, which the tested iPhone does not.
+**Not tested yet:** captions on real glasses, connecting through Meta AI, captions while sound plays or the screen is locked, a TestFlight upload with Meta's toolkit, Thai to English on an iPhone, Apple's rate limit and a real network outage (both only simulated), a locked screen, and calls and Siri. The simulator lists Thai as an on-device language, which the tested iPhone does not.
 
 Not implemented, listed in Settings as such: gpt-realtime-translate, Soniox and Gemini Live Translate.
 
@@ -217,6 +306,8 @@ xcodebuild test -project RayBanTranslator.xcodeproj -scheme RayBanTranslator \
 
 - A simulator on a Mac without a mic hears only silence, so the app says the microphone is unavailable.
 - Use a simulator you have; `xcrun simctl list devices` lists them. Allow the Mac's microphone prompt for the simulator, or speech playback stalls.
+- Captions are in `App/Captions`. Only `MWDATCaptionDisplay.swift` uses Meta's toolkit; everything else depends on the `CaptionDisplay` protocol. The toolkit adds the URL scheme `raybantranslator`, the `bluetooth-central` background mode, a Bluetooth permission text and the `MWDAT` entry in `project.yml`. It needs no entitlements.
+- `MWDATMockDevice` simulates the glasses. Link it to the tests only.
 - After adding or removing files, run `xcodegen` (`brew install xcodegen`) and commit the project.
 - The launch argument `-demo` plays a scripted conversation. `-noOnDeviceSpeech th` makes the simulator treat Thai as an iPhone does.
 - Engines implement the protocols in `App/Providers/Protocols.swift`. `SpeechToSpeech` can replace all three stages. A recognizer such as Soniox implements `SpeechToText`, or `ServerSpeechService` if it also works in limited requests.
