@@ -17,16 +17,30 @@ struct TextSegmenter: Sendable {
         /// Whether a full stop at the very end of the text so far counts. A streamed translation
         /// may still continue "3." with "5"; finalized recognition will not.
         var trustsTrailingStop: Bool
+        /// German writes a full stop after ordinals, as in "am 3. Mai".
+        var hasOrdinalStops = false
+
+        // Thai vowel and tone marks do not count as characters, so its phrases measure shorter.
+        // Chinese says about as much in one character as English in four, and Japanese in three.
 
         static func recognized(_ language: Language) -> Rules {
-            Rules(minimum: 8, softMinimum: 60, spaceMinimum: language.separatesWords ? nil : 40,
-                  maximum: language.separatesWords ? 160 : 100, trustsTrailingStop: true)
+            switch language {
+            case .thai: Rules(minimum: 8, softMinimum: 60, spaceMinimum: 40, maximum: 100, trustsTrailingStop: true)
+            case .chinese: Rules(minimum: 4, softMinimum: 20, maximum: 50, trustsTrailingStop: true)
+            case .japanese: Rules(minimum: 5, softMinimum: 30, maximum: 70, trustsTrailingStop: true)
+            default: Rules(minimum: 8, softMinimum: 60, maximum: 160, trustsTrailingStop: true,
+                           hasOrdinalStops: language == .german)
+            }
         }
 
         static func spoken(_ language: Language) -> Rules {
-            // Thai vowel and tone marks do not count as characters, so its phrases measure shorter.
-            Rules(minimum: 12, softMinimum: 12, spaceMinimum: language.separatesWords ? nil : 8,
-                  maximum: language.separatesWords ? 70 : 50, trustsTrailingStop: false)
+            switch language {
+            case .thai: Rules(minimum: 12, softMinimum: 12, spaceMinimum: 8, maximum: 50, trustsTrailingStop: false)
+            case .chinese: Rules(minimum: 4, softMinimum: 6, maximum: 25, trustsTrailingStop: false)
+            case .japanese: Rules(minimum: 5, softMinimum: 8, maximum: 35, trustsTrailingStop: false)
+            default: Rules(minimum: 12, softMinimum: 12, maximum: 70, trustsTrailingStop: false,
+                           hasOrdinalStops: language == .german)
+            }
         }
     }
 
@@ -37,10 +51,17 @@ struct TextSegmenter: Sendable {
     }
 
     private static let stops: Set<Character> = [".", "!", "?", "…", "。", "！", "？"]
-    private static let softMarks: Set<Character> = [",", ";", ":", "،", "、"]
-    private static let closers: Set<Character> = ["\"", "'", "”", "’", ")", "]"]
+    private static let softMarks: Set<Character> = [",", ";", ":", "،"]
+    /// Full-width marks have no space after them.
+    private static let wideStops: Set<Character> = ["。", "！", "？"]
+    private static let wideSoftMarks: Set<Character> = ["，", "；", "：", "、"]
+    private static let closers: Set<Character> = ["\"", "'", "”", "’", ")", "]", "»", "」", "』", "）", "】", "》"]
+    private static let openers: Set<Character> = ["“", "‘", "「", "『", "（", "【", "《"]
+    /// Particles that belong to the word before them.
+    private static let dependents: Set<Character> = ["的", "了", "吗", "呢", "吧", "啊", "着", "过", "们"]
     private static let abbreviations: Set<String> = [
         "mr", "mrs", "ms", "dr", "st", "vs", "prof", "sr", "sra", "srta", "ud", "uds", "e.g", "i.e",
+        "dra", "sig", "dott", "nr", "z.b", "d.h", "bzw",
     ]
 
     let rules: Rules
@@ -81,6 +102,9 @@ struct TextSegmenter: Sendable {
             if length >= rules.softMinimum, Self.softMarks.contains(character), followedBySpace {
                 return next
             }
+            if length >= rules.softMinimum, Self.wideSoftMarks.contains(character), !isInNumber(index) {
+                return next
+            }
             if let minimum = rules.spaceMinimum, length > minimum, character.isWhitespace,
                separatesPhrases(at: index) {
                 return next
@@ -99,10 +123,24 @@ struct TextSegmenter: Sendable {
         }
         if end == pending.endIndex {
             guard rules.trustsTrailingStop else { return nil }
-        } else if !pending[end].isWhitespace {
+        } else if !pending[end].isWhitespace, !Self.wideStops.contains(pending[stop]) {
             return nil
         }
-        return pending[stop] == "." && isAbbreviation(before: stop) ? nil : end
+        guard pending[stop] == "." else { return end }
+        if rules.hasOrdinalStops, stop > pending.startIndex, pending[pending.index(before: stop)].isNumber { return nil }
+        return isAbbreviation(before: stop) ? nil : end
+    }
+
+    /// As in "3：30". At the end of the text so far, more digits may still come.
+    private func isInNumber(_ mark: String.Index) -> Bool {
+        guard mark > pending.startIndex, Self.isDigit(pending[pending.index(before: mark)]) else { return false }
+        let next = pending.index(after: mark)
+        return next == pending.endIndex || Self.isDigit(pending[next])
+    }
+
+    /// `isNumber` would include Chinese numerals such as "三".
+    private static func isDigit(_ character: Character) -> Bool {
+        character.unicodeScalars.first?.properties.numericType == .decimal
     }
 
     private func isAbbreviation(before stop: String.Index) -> Bool {
@@ -118,11 +156,25 @@ struct TextSegmenter: Sendable {
         return !pending[next].isNumber && !pending[pending.index(before: space)].isNumber
     }
 
+    /// Prefers not to separate a Chinese particle or a Japanese ending from its word: "行き" and "ません"
+    /// are words of their own to the word splitter.
     private func lastWordBoundary(before limit: String.Index) -> String.Index {
-        var boundary = limit
+        var last: String.Index?, independent: String.Index?, phrase: String.Index?
         pending.enumerateSubstrings(in: pending.startIndex..<limit, options: .byWords) { _, word, _, _ in
-            if word.lowerBound > pending.startIndex { boundary = word.lowerBound }
+            let start = word.lowerBound
+            guard start > pending.startIndex else { return }
+            last = start
+            let first = pending[start], before = pending[pending.index(before: start)]
+            guard !Self.isHiragana(first), !Self.dependents.contains(first), !Self.openers.contains(before) else { return }
+            independent = start
+            // A Japanese phrase usually ends in hiragana and the next one starts with something else.
+            if Self.isHiragana(before), before != "お", before != "ご",
+               pending.distance(from: pending.startIndex, to: start) >= rules.minimum { phrase = start }
         }
-        return boundary
+        return phrase ?? independent ?? last ?? limit
+    }
+
+    private static func isHiragana(_ character: Character) -> Bool {
+        character.unicodeScalars.first.map { (0x3041...0x309F).contains($0.value) } ?? false
     }
 }

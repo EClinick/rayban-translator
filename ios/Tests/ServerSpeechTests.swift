@@ -224,6 +224,21 @@ struct RollingRecognitionTests {
         #expect(rig.recognition.rolls >= 1)
     }
 
+    @Test(arguments: [
+        (Language.chinese, ["今天", "天气", "很好", "市场", "水果", "回家", "车站", "火车", "晚上", "散步", "一起"]),
+        (.japanese, ["今日", "とても", "天気", "市場", "くだもの", "帰る", "駅前", "電車", "夕方", "さんぽ", "一緒"]),
+    ])
+    func unspacedSpeechIsCutWithoutLossOrRepetition(language: Language, some: [String]) throws {
+        let phrase = (0..<200).map { some[($0 * $0 + $0 / 11) % some.count] }
+        let rig = Rig(Speech([phrase], pause: 0), language)
+        try rig.play(until: rig.speech.length)
+        try rig.finish()
+        #expect(rig.text == phrase.joined())
+        #expect(rig.recognition.rolls >= 1)
+        // `rig.text` ignores spaces, so look for them here, in partial text too.
+        for case .transcript(let transcript) in rig.events { #expect(!transcript.text.contains(" ")) }
+    }
+
     @Test func aLongRequestEndsAtAShortGap() throws {
         let all = words(80)
         let rig = Rig(Speech([Array(all[..<30]), Array(all[30...])], pause: 0.2))
@@ -420,6 +435,27 @@ struct OverlapJoinTests {
         let new = [word("กโมง", 48.5, 49.1), word("ที่", 49.1, 49.3), word("หน้าสถานีรถไฟ", 49.3, 50.8)]
         let (kept, rest) = OverlapJoin.join(old, new, shared: 48.5...50, keepsOld: false, separatesWords: false)
         #expect((kept + rest).map(\.text).joined() == "ตอนหกโมงที่หน้าสถานีรถไฟ")
+    }
+
+    @Test func chineseAndJapaneseJoinWithoutSpaces() {
+        func join(_ old: [RecognizedWord], _ new: [RecognizedWord], _ language: Language) -> String {
+            let result = OverlapJoin.join(old, new, shared: 48.5...50, keepsOld: false, separatesWords: language.separatesWords)
+            return (result.old + result.new).map(\.text).joined()
+        }
+        #expect(join([word("我们", 48, 48.4), word("六点在", 48.4, 49), word("火车站", 49, 49.7), word("前", 49.7, 50)],
+                     [word("点", 48.6, 48.8), word("在火车", 48.8, 49.5), word("站前面", 49.5, 50.2), word("见面", 50.2, 50.6)],
+                     .chinese) == "我们六点在火车站前面见面")
+        #expect(join([word("六時に", 48, 48.6), word("駅の", 48.6, 49), word("前で", 49, 49.5), word("会い", 49.5, 50)],
+                     [word("駅", 48.6, 48.8), word("の前で", 48.8, 49.5), word("会いましょう", 49.5, 50.5)],
+                     .japanese) == "六時に駅の前で会いましょう")
+    }
+
+    @Test func koreanKeepsItsSpaces() {
+        let old = [word("여섯 ", 48, 48.4), word("시에 ", 48.5, 48.9), word("기차역 ", 49, 49.6), word("앞", 49.7, 50)]
+        let new = [word("시에 ", 48.5, 48.9), word("기차역 ", 49, 49.6), word("앞에서 ", 49.7, 50.2), word("만나요", 50.3, 50.8)]
+        let (kept, rest) = OverlapJoin.join(old, new, shared: 48.5...50, keepsOld: false,
+                                            separatesWords: Language.korean.separatesWords)
+        #expect((kept + rest).map(\.text).joined() == "여섯 시에 기차역 앞에서 만나요")
     }
 
     @Test func aMangledWordAtTheCutIsReplaced() {
