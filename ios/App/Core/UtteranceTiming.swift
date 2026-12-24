@@ -55,6 +55,8 @@ struct UtteranceTiming: Sendable, Equatable {
     var ttsFirstAudio: TimeInterval?
     /// First audio plus the output delay iOS reports, which for Bluetooth is an estimate.
     var audioOut: TimeInterval?
+    /// The glasses had accepted the first caption with this translation. Nil without captions.
+    var captionShown: TimeInterval?
     /// Requests that server recognition had finished since the start. Nil on device.
     var sttRolls: Int?
     var usage: TokenUsage?
@@ -113,6 +115,7 @@ struct LatencyRecord: Codable, Sendable {
             "stt_final": timing.sttFinal, "first_token": timing.firstToken,
             "translation_done": timing.translationDone, "tts_start": timing.ttsStart,
             "tts_first_audio": timing.ttsFirstAudio, "audio_out": timing.audioOut,
+            "caption_shown": timing.captionShown,
         ].compactMapValues { $0.map { UtteranceTiming.rounded($0 - origin) } }
         stages = Dictionary(uniqueKeysWithValues: LatencyStage.allCases.compactMap { stage in
             timing.milliseconds(stage).map { (stage.rawValue, $0) }

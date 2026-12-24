@@ -36,8 +36,11 @@ final class AppModel {
     let route = AudioRoute()
     let models = SpeechModels()
     let log = LatencyLog()
+    let captions: CaptionController
 
-    private(set) var state = State.stopped
+    private(set) var state = State.stopped {
+        didSet { if !isRestarting { captions.setTranslating(state == .starting || state == .running) } }
+    }
     private(set) var lines: [Line] = []
     private(set) var partial = ""
     private(set) var notice: String?
@@ -72,8 +75,11 @@ final class AppModel {
     private var signIn: WebSignIn?
     /// Line IDs keep growing across restarts, while each pipeline counts from 1.
     private var lineOffset = 0
+    /// Keeps the captions open while the conversation starts again with new settings.
+    private var isRestarting = false
 
-    init() {
+    init(captions: CaptionController? = nil) {
+        self.captions = captions ?? CaptionController(display: CaptionConfiguration().makeDisplay())
         auth = ChatGPTAuth()
         chatGPT = ChatGPTTranslator(auth: auth)
         pair = LanguagePair.all.first { $0.id == UserDefaults.standard.string(forKey: "pair") } ?? LanguagePair.all[0]
@@ -121,6 +127,8 @@ final class AppModel {
 
     private func restart() {
         guard state == .starting || state == .running else { return }
+        isRestarting = true
+        defer { isRestarting = false }
         stop()
         start()
     }
@@ -220,9 +228,11 @@ final class AppModel {
             if id == 1 { lineOffset = lines.last?.id ?? 0 }
             lines.append(Line(id: lineOffset + id, source: text))
             if lines.count > 200 { lines.removeFirst() }
+            captions.heard(lineOffset + id, text)
         case .translated(let id, let text):
             guard let index = lines.lastIndex(where: { $0.id == lineOffset + id }) else { return }
             lines[index].translation = text
+            captions.translated(lineOffset + id, text)
         case .speaking(let speaking):
             gate.setPhoneSpeaker(route.outputIsPhoneSpeaker)
             gate.setSpeaking(speaking)
@@ -230,7 +240,8 @@ final class AppModel {
             notice = text
         case .recognitionStatus(let text):
             recognitionStatus = text
-        case .finished(let id, let timing):
+        case .finished(let id, var timing):
+            timing.captionShown = captions.takeShownTime(lineOffset + id)
             if let latency = timing.milliseconds(.endToEnd) { lastLatency = latency }
             var run = run
             run["output"] = route.outputIsBluetooth ? "bluetooth" : route.outputIsPhoneSpeaker ? "iphone-speaker" : "other"

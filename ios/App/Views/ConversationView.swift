@@ -88,6 +88,7 @@ private struct StatusCard: View {
                 .accessibilityLabel("Microphone: \(model.route.input)")
             Label(model.route.output, systemImage: model.route.outputIsBluetooth ? "eyeglasses" : "speaker.wave.2")
                 .accessibilityLabel("Speaker: \(model.route.output)")
+            CaptionStatus(captions: model.captions)
             if model.isRecognizedOnline {
                 Label("\(model.source.name) speech is processed by Apple", systemImage: "icloud")
                     .foregroundStyle(.secondary)
