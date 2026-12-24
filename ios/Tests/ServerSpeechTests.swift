@@ -501,6 +501,16 @@ struct RecognitionModeTests {
         #expect(models.mode(for: .english) == .onDevice)
         #expect(models.mode(for: .spanish) == nil)
     }
+
+    @Test func aFullModelListGivesUpALanguageThatIsNotInUse() {
+        func spare(_ reserved: [String], _ language: Language, limit: Int = 3) -> String? {
+            SpeechModels.spare(reserved.map(Locale.init), for: language, inUse: [.english, .japanese], limit: limit)?.identifier
+        }
+        #expect(spare(["en_US", "fr_FR", "de_DE"], .japanese) == "fr_FR")
+        #expect(spare(["en_US", "fr_FR", "ja_JP"], .japanese) == nil)
+        #expect(spare(["en_US", "fr_FR"], .japanese) == nil)
+        #expect(spare(["en_US", "ja_JP"], .korean, limit: 2) == nil)
+    }
 }
 
 struct ServerSpeechFailureTests {
