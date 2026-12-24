@@ -35,60 +35,101 @@ final class AudioRoute {
         }
     }
 
+    struct WrongInput: Error, LocalizedError, Equatable {
+        let wanted: String
+        let actual: String
+        var errorDescription: String? {
+            "iOS did not switch to \(wanted). It is using \(actual), so nothing was saved. "
+                + "Close other apps that use audio, check the audio output in Control Center, and try again."
+        }
+    }
+
     private(set) var input = "Not in use"
+    private(set) var inputType = ""
     private(set) var output = "Not in use"
     private(set) var outputIsBluetooth = false
     private(set) var outputIsPhoneSpeaker = true
+    /// A call, Siri or another app has the audio.
+    private(set) var isInterrupted = false
     /// The delay iOS reports between playing audio and hearing it.
     var outputLatency: TimeInterval { session.outputLatency }
 
     let interruptions: AsyncStream<Interruption>
     private let interrupted: AsyncStream<Interruption>.Continuation
-    private let session = AVAudioSession.sharedInstance()
+    private let session: any AudioSessionControl
 
-    init() {
+    init(session: any AudioSessionControl = SystemAudioSession()) {
+        self.session = session
         (interruptions, interrupted) = AsyncStream.makeStream()
         refresh()
         observe()
     }
 
+    /// Sets the category before activating, because that decides which inputs exist at all.
     func activate(_ mode: Mode, preferPhoneSpeaker: Bool = false) throws {
+        isInterrupted = false
+        do { try configure(mode, preferPhoneSpeaker) } catch {
+            throw MicUnavailable(.system(error.localizedDescription))
+        }
+        refresh()
+    }
+
+    private func configure(_ mode: Mode, _ preferPhoneSpeaker: Bool) throws {
         switch mode {
         case .phoneMic:
-            try session.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothA2DP, .defaultToSpeaker])
+            try session.setCategory([.allowBluetoothA2DP, .defaultToSpeaker])
             try session.setActive(true)
-            try session.setPreferredInput(port(.builtInMic))
-            try session.overrideOutputAudioPort(preferPhoneSpeaker ? .speaker : .none)
+            if let phone = port(.builtInMic) { try session.prefer(phone) }
+            try session.overrideOutput(preferPhoneSpeaker ? .speaker : .none)
         case .glassesMic:
-            try session.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothHFP])
+            try session.setCategory([.allowBluetoothHFP])
             try session.setActive(true)
-            guard let glasses = port(.bluetoothHFP) else { throw NoGlassesMic() }
-            try session.setPreferredInput(glasses)
         }
-        refresh()
     }
+
+    var hasInput: Bool { session.isInputAvailable }
+
+    /// Selects an input and waits until iOS really uses it. Bluetooth takes a moment both to offer
+    /// its mic and to switch to it.
+    func useInput(_ type: AVAudioSession.Port, timeout: TimeInterval = 4) async throws {
+        let deadline = uptime() + timeout
+        var asked: AudioPort?
+        var steady = 0
+        while true {
+            let wanted = port(type)
+            if let wanted, wanted != asked {
+                try session.prefer(wanted)
+                asked = wanted
+            }
+            refresh()
+            steady = isUsing(type) ? steady + 1 : 0
+            if steady == 3 { return }
+            if isInterrupted { throw MicUnavailable(.interrupted) }
+            if uptime() >= deadline {
+                if !hasInput || (type == .builtInMic && wanted == nil) { throw MicUnavailable(.noInput) }
+                if type == .bluetoothHFP, wanted == nil { throw NoGlassesMic() }
+                throw WrongInput(wanted: wanted?.name ?? "the \(type.rawValue) input", actual: input)
+            }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    func isUsing(_ type: AVAudioSession.Port) -> Bool { session.currentInputs.first?.type == type }
 
     func deactivate() {
-        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        try? session.setActive(false)
         refresh()
     }
 
-    var isUsingGlassesMic: Bool { session.currentRoute.inputs.contains { $0.portType == .bluetoothHFP } }
-
-    private func port(_ type: AVAudioSession.Port) -> AVAudioSessionPortDescription? {
-        session.availableInputs?.first { $0.portType == type }
-    }
+    private func port(_ type: AVAudioSession.Port) -> AudioPort? { session.availableInputs.first { $0.type == type } }
 
     func refresh() {
-        let route = session.currentRoute
-        input = route.inputs.first?.portName ?? "Not in use"
-        output = route.outputs.first?.portName ?? "Not in use"
-        outputIsBluetooth = route.outputs.contains {
-            [.bluetoothA2DP, .bluetoothHFP, .bluetoothLE].contains($0.portType)
-        }
-        outputIsPhoneSpeaker = route.outputs.isEmpty || route.outputs.contains {
-            [.builtInSpeaker, .builtInReceiver].contains($0.portType)
-        }
+        let outputs = session.currentOutputs
+        input = session.currentInputs.first?.name ?? "Not in use"
+        inputType = session.currentInputs.first?.type.rawValue ?? ""
+        output = outputs.first?.name ?? "Not in use"
+        outputIsBluetooth = outputs.contains { [.bluetoothA2DP, .bluetoothHFP, .bluetoothLE].contains($0.type) }
+        outputIsPhoneSpeaker = outputs.isEmpty || outputs.contains { [.builtInSpeaker, .builtInReceiver].contains($0.type) }
     }
 
     private func observe() {
@@ -100,7 +141,10 @@ final class AudioRoute {
         }
         Task { [weak self] in
             let events = center.notifications(named: AVAudioSession.interruptionNotification).compactMap(Self.interruption)
-            for await event in events { self?.interrupted.yield(event) }
+            for await event in events {
+                self?.isInterrupted = event == .began
+                self?.interrupted.yield(event)
+            }
         }
         Task { [weak self] in
             for await _ in center.notifications(named: AVAudioSession.mediaServicesWereResetNotification).map({ _ in () }) {

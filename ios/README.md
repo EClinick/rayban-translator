@@ -1,13 +1,40 @@
 # Live Translator for iPhone
 
-The iPhone's mic hears the other person. The app recognizes the speech on the phone, translates it, and speaks the translation through your Ray-Ban Meta glasses. Only the text to translate leaves the phone.
+The iPhone's mic hears the other person. The app recognizes the speech on the phone, translates it, and speaks the translation through your Meta glasses. Only the text to translate leaves the phone.
 
 - **Languages:** Thai and English, or Spanish and English. One direction at a time; the arrows button swaps it.
-- **Needs:** an iPhone with iOS 26 or later. A free Apple ID is enough.
+- **Glasses:** any that connect as a Bluetooth headset with a mic, including Meta Ray-Ban Display and Ray-Ban Meta. The app never checks the model or name.
+- **Needs:** an iPhone with iOS 26 or later. A free Apple ID is enough for the cable install.
 
 What has and has not been tested is listed [below](#tested-so-far).
 
-## Install it
+There are two ways to install it: [TestFlight](#install-with-testflight-paid-account) with a paid Apple Developer account, or [a cable and a free Apple ID](#install-with-a-cable-free-apple-id).
+
+## Install with TestFlight (paid account)
+
+No cable or Developer Mode, and each build lasts 90 days. Do steps [1](#1-prepare-the-mac) and [2](#2-get-the-code) below first, signing in to Xcode with the Apple ID of the paid team.
+
+1. **Set the team.** In `ios/Config/Local.xcconfig`, set `APP_BUNDLE_ID` to the bundle ID you want. Remove the `//` before `DEVELOPMENT_TEAM` and enter your 10-character Team ID from **Membership details** at [developer.apple.com/account](https://developer.apple.com/account).
+2. **Create the app record.** In [App Store Connect](https://appstoreconnect.apple.com), open **My Apps**, click **+**, then **New App**. Choose **iOS**, a name nobody else uses, your language, the bundle ID, and any SKU.
+   If the bundle ID is not in the list, register it first under [Identifiers](https://developer.apple.com/account/resources/identifiers/list) (**+ > App IDs > App**, explicit, no capabilities).
+3. **Upload.** From the repository folder, run:
+
+```bash
+scripts/testflight.sh
+```
+
+   Or in Xcode, choose **Any iOS Device** and **Product > Archive**, then **Distribute App > TestFlight Internal Only**. Raise the build number yourself for each upload.
+4. **Wait** about 5 to 30 minutes while Apple processes the build.
+5. **Add yourself.** In App Store Connect, open the app's **TestFlight** tab, click **+** next to **Internal Testing**, create a group with automatic distribution, and add yourself.
+6. **Install.** On the iPhone, install **TestFlight** from the App Store, sign in with the invited Apple ID, accept the invitation, and tap **Install**. Continue with [First run](#first-run).
+
+To update, run the script again. TestFlight then offers the new build.
+
+If the archive fails because your team **has no devices**, add your iPhone once under [Devices](https://developer.apple.com/account/resources/devices/list). To find its UDID, connect it to the Mac, select it in Finder, and click the text under its name.
+
+To upload without an account in Xcode, set `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` for an App Store Connect API key with the **Admin** role. Keep the `.p8` file out of the repository.
+
+## Install with a cable (free Apple ID)
 
 ### 1. Prepare the Mac
 
@@ -58,7 +85,7 @@ open ios/RayBanTranslator.xcodeproj
 ## First run
 
 1. **Glasses.** Pair them in the Meta AI app as usual. Put them on, and check that they show as connected in the iPhone's **Settings > Bluetooth**.
-2. **Speech models.** In the app, tap the gear. Under **Speech recognition**, tap **Download** for Thai and English. Use Wi-Fi.
+2. **Speech models.** In the app, tap the gear. Under **Speech recognition**, tap **Download** for Thai and English. Use Wi-Fi and keep the app open until both show a check mark. See [Thai speech model](#thai-speech-model) if it fails.
 3. **Offline translation.** In the same screen, tap **Download** next to **Offline Thai and English**. The app uses it when ChatGPT is unavailable.
 4. **ChatGPT.** Tap **Continue with ChatGPT**, then **Continue**, and sign in. Allow the app to use your ChatGPT plan. Nothing has to be registered first. This plan usage is shared with Codex.
 5. Tap **Done**, then **Start**. Allow the **microphone** and **speech recognition**.
@@ -84,16 +111,44 @@ They hold times and token counts. They hold what was said only if you turn on **
 
 End to end runs from the end of speech to the moment sound should leave the speaker. The Bluetooth part is the delay that iOS reports, not a measurement.
 
+## Thai speech model
+
+Thai runs on the iPhone. Apple lists Thai under [on-device dictation](https://www.apple.com/ios/feature-availability/), and the app uses it through `DictationTranscriber`; Apple's newer `SpeechTranscriber` has no Thai. `DictationTranscriber` never sends audio to Apple.
+
+The app's **Download** button installs the model. Apple [says](https://developer.apple.com/videos/play/wwdc2025/277/) this needs no Siri or keyboard dictation settings. If the download fails:
+
+1. Check Wi-Fi and free storage, and tap **Download** again.
+2. In **Settings > General > Keyboard**, add the **Thai** keyboard and turn on **Enable Dictation**. Wait a few minutes on Wi-Fi, then tap **Download** again.
+
+Without the model, **Start** refuses to run and says so. The microphone test still records, and says the recognizer is not installed.
+
 ## Compare the three mic positions
 
 This shows which mic hears the other person best. You need a Thai speaker standing 1 m away, and their permission to record.
 
-1. Tap **Stop**, then the gear, then **Three-way microphone test**.
-2. **Glasses mic:** wear the glasses and stay silent. Tap **Record**. After the 3-second countdown your partner reads the Thai text on screen; recording lasts 10 seconds.
-3. **iPhone on a table:** put the iPhone face up, 1 m from your partner. Tap **Record**; your partner reads the same text.
-4. **iPhone in a pocket:** tap **Record**, pocket the iPhone during the countdown, and have the text read again.
-5. Compare the transcripts with the text. Word count and confidence are hints only; a wrong transcript can have many words.
-6. Tap the share button to export the recordings and the comparison.
+**Hold the iPhone itself. Do not use iPhone Mirroring:** [Apple blocks the mic](https://support.apple.com/en-us/120421) while it is on.
+
+1. Install the [Thai speech model](#thai-speech-model).
+2. Tap **Stop**, then the gear, then **Three-way microphone test**. Leave **Spoken language** on **Thai**, or choose **English** if English will be read.
+3. **Glasses mic:** wear the glasses and stay silent. Tap **Record**. After the 3-second countdown your partner reads the text on screen; recording lasts 10 seconds.
+4. **iPhone on a table:** put the iPhone face up, 1 m from your partner. Tap **Record**; your partner reads the same text.
+5. **iPhone in a pocket:** tap **Record**, wait for the countdown, pocket the iPhone, and have the text read again.
+6. Compare the transcripts with the text. Word count and confidence are hints only; a wrong transcript can have many words.
+7. Tap the share button to export the recordings and the comparison.
+
+While recording, each position shows its mic, sample rate and a level meter. The iPhone should read `MicrophoneBuiltIn` at 44100 or 48000 Hz, the glasses `BluetoothHFP` at 8000 or 16000 Hz. The countdown starts only when the mic delivers audio.
+
+Each result keeps the mic and the recognizer apart:
+
+| Result | Meaning |
+| --- | --- |
+| Mic OK (-18 dBFS), 20 words | Both work |
+| Mic OK (-18 dBFS), 0 words, recognizer Thai not installed | The mic works. Install the model |
+| Mic OK (-18 dBFS), 0 words, recognizer Thai | The mic works, but nothing sounded like Thai. Check the spoken language |
+| Mic nearly silent (-70 dBFS) | The mic picks up almost nothing |
+| Microphone unavailable | No take was saved. The message says why |
+
+**If the glasses fail or stay nearly silent,** read the text yourself while wearing them. Their mic is built to [pick up the wearer and suppress other people](https://wearables.developer.meta.com/docs/develop/dat/microphones-and-speakers/), so a silent wearer and a quiet result can be normal. If your own voice is missing too, check that the glasses are connected in **Settings > Bluetooth** and work in a phone call.
 
 Recordings stay on the iPhone, in **Files > On My iPhone > Live Translator > MicTest**, and are left out of backups. Delete them there. Do not commit them.
 
@@ -108,7 +163,7 @@ There is nothing to set up. The app uses OpenAI's [open-source flow](https://dev
 | For | Why |
 | --- | --- |
 | Running longer than 7 days without reinstalling | Free profiles expire after 7 days; paid ones last a year |
-| TestFlight or the App Store | Paid only |
+| [TestFlight](#install-with-testflight-paid-account) or the App Store | Paid only |
 | OpenAI's registered-client sign-in, if it is added later | Associated Domains is not available to Personal Teams |
 | Possibly, translating with the screen locked on iOS 27 | See below |
 
@@ -135,6 +190,7 @@ xcodebuild test -project RayBanTranslator.xcodeproj -scheme RayBanTranslator \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
+- A simulator on a Mac without a mic hears only silence, so the app says the microphone is unavailable.
 - Use a simulator you have; `xcrun simctl list devices` lists them. Allow the Mac's microphone prompt for the simulator, or speech playback stalls.
 - After adding or removing files, run `xcodegen` (`brew install xcodegen`) and commit the project.
 - The launch argument `-demo` plays a scripted conversation.

@@ -25,10 +25,6 @@ struct AppleSpeechToText: SpeechToText {
         }
     }
 
-    struct Unavailable: Error, LocalizedError {
-        let errorDescription: String?
-    }
-
     /// Nil if this iPhone cannot recognize the language on device.
     static func engine(for language: Language) async -> Engine? {
         if SpeechTranscriber.isAvailable,
@@ -46,6 +42,17 @@ struct AppleSpeechToText: SpeechToText {
         return nil
     }
 
+    /// Nil if recognition can start. The locale lists are not enough: iOS can list a language as
+    /// installed while this app's configuration of it still needs a download.
+    static func problem(for language: Language) async -> SpeechModelProblem? {
+        guard let engine = await engine(for: language) else { return SpeechModelProblem(language, .unsupported) }
+        return switch await AssetInventory.status(forModules: [engine.module]) {
+        case .installed: nil
+        case .unsupported: SpeechModelProblem(language, .unsupported)
+        default: SpeechModelProblem(language, .notInstalled)
+        }
+    }
+
     func transcripts(from audio: AsyncStream<AudioChunk>, language: Language) -> AsyncThrowingStream<Transcript, any Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
@@ -53,7 +60,7 @@ struct AppleSpeechToText: SpeechToText {
                     try await Self.recognize(audio, language) { continuation.yield($0) }
                     continuation.finish()
                 } catch {
-                    continuation.finish(throwing: error)
+                    continuation.finish(throwing: SpeechModelProblem(error, language) ?? error)
                 }
             }
             continuation.onTermination = { _ in task.cancel() }
@@ -62,11 +69,10 @@ struct AppleSpeechToText: SpeechToText {
 
     private static func recognize(_ audio: AsyncStream<AudioChunk>, _ language: Language,
                                   yield: @escaping @Sendable (Transcript) -> Void) async throws {
-        guard let engine = await engine(for: language) else {
-            throw Unavailable(errorDescription: "This iPhone cannot recognize \(language.name) on device.")
-        }
+        if let problem = await problem(for: language) { throw problem }
+        guard let engine = await engine(for: language) else { throw SpeechModelProblem(language, .unsupported) }
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [engine.module]) else {
-            throw Unavailable(errorDescription: "The \(language.name) speech model is not ready on this device.")
+            throw SpeechModelProblem(language, .notInstalled)
         }
         let analyzer = SpeechAnalyzer(modules: [engine.module],
                                       options: .init(priority: .userInitiated, modelRetention: .lingering))
@@ -100,11 +106,11 @@ struct AppleSpeechToText: SpeechToText {
                              _ format: AVAudioFormat, _ session: RecognitionSession) async throws {
         let (inputs, input) = AsyncStream<AnalyzerInput>.makeStream()
         try await analyzer.start(inputSequence: inputs)
-        let converter = AudioConverter(to: format)
+        let converter = AudioResampler(to: format)
         var pauses = PauseDetector()
         var heard = 0.0
         for await chunk in audio {
-            guard let buffer = try converter.convert(chunk) else { continue }
+            guard let source = chunk.buffer(), let buffer = try converter.convert(source) else { continue }
             let pause = pauses.add(chunk.samples, sampleRate: chunk.sampleRate)
             heard += Double(chunk.samples.count) / chunk.sampleRate
             await session.setOrigin(chunk.endTime - heard)
@@ -182,35 +188,6 @@ private actor RecognitionSession {
         guard utterance.text.contains(where: { $0.isLetter || $0.isNumber }) else { return }
         yield(Transcript(text: utterance.text, isFinal: true, speechStart: origin + utterance.start,
                          speechEnd: origin + utterance.end, confidence: utterance.confidence))
-    }
-}
-
-/// Converts microphone audio to the recognizer's format. Used from one task only.
-private final class AudioConverter {
-    private let target: AVAudioFormat
-    private var converter: AVAudioConverter?
-    /// Seconds of audio returned so far.
-    private(set) var produced = 0.0
-
-    init(to target: AVAudioFormat) { self.target = target }
-
-    func convert(_ chunk: AudioChunk) throws -> AVAudioPCMBuffer? {
-        guard !chunk.samples.isEmpty, let source = chunk.buffer() else { return nil }
-        // The rate changes when the audio route does.
-        if converter?.inputFormat != source.format { converter = AVAudioConverter(from: source.format, to: target) }
-        let capacity = Double(source.frameLength) * target.sampleRate / chunk.sampleRate + 64
-        guard let converter, let output = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: AVAudioFrameCount(capacity))
-        else { return nil }
-        nonisolated(unsafe) var remaining: AVAudioPCMBuffer? = source
-        var failure: NSError?
-        converter.convert(to: output, error: &failure) { _, status in
-            defer { remaining = nil }
-            status.pointee = remaining == nil ? .noDataNow : .haveData
-            return remaining
-        }
-        if let failure { throw failure }
-        produced += Double(output.frameLength) / target.sampleRate
-        return output.frameLength > 0 ? output : nil
     }
 }
 

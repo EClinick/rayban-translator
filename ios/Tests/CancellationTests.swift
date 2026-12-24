@@ -1,4 +1,3 @@
-import AVFAudio
 import Foundation
 import Testing
 @testable import RayBanTranslator
@@ -16,11 +15,18 @@ struct CancellationTests {
         #expect(model.route.input == "Not in use")
     }
 
-    /// Needs `xcrun simctl privacy <device> grant microphone <bundle id>`, or it is skipped.
-    @Test(.enabled(if: AVAudioApplication.shared.recordPermission == .granted))
-    func cancelEndsAMicTestRecordingAtOnce() async throws {
-        let test = MicTest(route: AudioRoute())
+    @Test func cancelEndsAMicTestRecordingAtOnce() async throws {
+        let input = FakeInput(format(48_000))
+        let test = MicTest(route: AudioRoute(session: FakeSession([phone])), microphone: MicCapture { input },
+                           countdown: 0.2, hasPermission: { true })
         test.record(.table)
+        let speaking = Task {
+            while !Task.isCancelled {
+                input.send(seconds: 0.05)
+                try await Task.sleep(for: .milliseconds(50))
+            }
+        }
+        defer { speaking.cancel() }
         while test.active != nil {
             if case .recording = test.phase { break }
             try await Task.sleep(for: .milliseconds(20))
@@ -35,14 +41,15 @@ struct CancellationTests {
     }
 
     @Test func aTakeCancelledDuringRecognitionLeavesTheEarlierOneAlone() async throws {
-        let test = MicTest(route: AudioRoute()) { recording in
+        let test = MicTest(route: AudioRoute(), recognize: { recording, _ in
             // Recognition that finishes normally although it was cancelled.
             if recording.samples[0] > 0.5 { withUnsafeCurrentTask { $0?.cancel() } }
             return (recording.samples[0] > 0.5 ? "cancelled" : "kept", nil)
-        }
+        })
         func take(_ level: Float) -> Task<Void, any Error> {
             let recording = AudioChunk(samples: [Float](repeating: level, count: 16_000), sampleRate: 16_000, endTime: 0)
-            return Task { try await test.evaluate(recording, .table, input: "test") }
+            return Task { try await test.evaluate(recording, .table, .init(
+                input: "test", type: "test", sampleRate: 48_000, channels: 1, level: SoundLevel(recording.samples)), .thai) }
         }
         await #expect(throws: CancellationError.self) { try await take(0.9).value }
         #expect(test.results.isEmpty)

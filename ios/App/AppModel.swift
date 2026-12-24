@@ -139,11 +139,12 @@ final class AppModel {
                 await handle(event, run)
             }
             try Task.checkCancellation()
-            throw MicCapture.NoInput()
+            throw microphone.failure ?? MicUnavailable(.noInput)
         } catch {
             // Cancelled means stop() or an interruption already set the new state.
             guard !Task.isCancelled else { return }
             stop()
+            if let problem = error as? SpeechModelProblem { models.reportMissing(problem) }
             notice = error.localizedDescription
         }
     }
@@ -158,7 +159,7 @@ final class AppModel {
         }
         #endif
         guard await AVAudioApplication.requestRecordPermission() else {
-            throw SetupError("Microphone access is off. Turn it on in Settings > Apps > Live Translator.")
+            throw MicUnavailable(.denied)
         }
         try Task.checkCancellation()
         guard await Self.requestSpeechPermission() else {
@@ -168,9 +169,7 @@ final class AppModel {
         await models.check(source)
         try Task.checkCancellation()
         guard models.status[source] == .installed else {
-            throw SetupError(models.status[source] == .unsupported
-                ? "This iPhone cannot recognize \(source.name) on device."
-                : "Download the \(source.name) speech model first.")
+            throw SpeechModelProblem(source, models.status[source] == .unsupported ? .unsupported : .notInstalled)
         }
         let translator: any Translator = translatorChoice == .apple ? AppleTranslator()
             : FallbackTranslator(chatGPT, backup: AppleTranslator())
@@ -180,6 +179,7 @@ final class AppModel {
         try Task.checkCancellation()
 
         try route.activate(.phoneMic, preferPhoneSpeaker: prefersPhoneSpeaker)
+        guard route.hasInput else { throw MicUnavailable(.noInput) }
         gate.setPhoneSpeaker(route.outputIsPhoneSpeaker)
         await voice.prepare(target)
         try Task.checkCancellation()

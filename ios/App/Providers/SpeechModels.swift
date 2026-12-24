@@ -16,6 +16,7 @@ final class SpeechModels {
 
     private(set) var status: [Language: Status] = [:]
     private(set) var engine: [Language: String] = [:]
+    private var broken: Set<Language> = []
 
     func check(_ language: Language) async {
         if case .downloading = status[language] { return }
@@ -24,11 +25,18 @@ final class SpeechModels {
             return
         }
         self.engine[language] = engine.label
-        switch await AssetInventory.status(forModules: [engine.module]) {
-        case .installed: status[language] = .installed
+        switch await AppleSpeechToText.problem(for: language)?.kind {
+        case nil: status[language] = broken.contains(language) ? .needsDownload : .installed
         case .unsupported: status[language] = .unsupported
-        default: status[language] = .needsDownload
+        case .notInstalled: status[language] = .needsDownload
         }
+    }
+
+    /// Offers the download again after recognition said the model is missing, whatever iOS lists.
+    func reportMissing(_ problem: SpeechModelProblem) {
+        guard problem.kind == .notInstalled else { return }
+        broken.insert(problem.language)
+        status[problem.language] = .needsDownload
     }
 
     func download(_ language: Language) async {
@@ -50,10 +58,11 @@ final class SpeechModels {
                 defer { polling.cancel() }
                 try await request.downloadAndInstall()
             }
+            broken.remove(language)
             status[language] = .checking
             await check(language)
         } catch {
-            status[language] = .failed(error.localizedDescription)
+            status[language] = .failed("\(error.localizedDescription) \(SpeechModelProblem.steps(language))")
         }
     }
 }
