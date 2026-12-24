@@ -11,6 +11,7 @@
 		0CF2D6264466BEEFD78B3735 /* MicCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = DED72C7400EB346813AE6AEF /* MicCapture.swift */; };
 		0E32905EB0AB4C1234907AFD /* Protocols.swift in Sources */ = {isa = PBXBuildFile; fileRef = 930CAC8F54D02DBDC29CB1E0 /* Protocols.swift */; };
 		0EBA8FD87B58A19321DF5420 /* SoundLevel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD410E2D80EF9BD5D98C1A5A /* SoundLevel.swift */; };
+		13031C0D12854FB82EA47E40 /* MWDATCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7E6371884BF9A6D22C46AA31 /* MWDATCore */; };
 		1A8C71C4893F9AA5E873E88B /* LocalPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61777ED4E54F2744F284DB11 /* LocalPipeline.swift */; };
 		1AF523005F04FDBE4638D6BD /* PauseDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9ED162D80397F3D38E92D7 /* PauseDetector.swift */; };
 		2281EF73144F59C017E484EF /* CancellationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D680C471F4F0CE9C5FA2C1CF /* CancellationTests.swift */; };
@@ -58,6 +59,8 @@
 		E721CB957BB891A3AEFD394D /* AppleServerSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9234A35DB5C1D417145C95C6 /* AppleServerSpeech.swift */; };
 		F0B0B29CE7A35B6A6E6A876B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = EE2D79DC59CD08A10B23163A /* PrivacyInfo.xcprivacy */; };
 		F34F91D6D682025CBE70ED76 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F97AC0DE4F857B434160A30 /* SettingsView.swift */; };
+		F65D4FB51F5B771613E8E985 /* MWDATMockDevice in Frameworks */ = {isa = PBXBuildFile; productRef = CEF5EBA37A9BA3D0936006BC /* MWDATMockDevice */; };
+		F9437DA1ED224FFCE3E3CA25 /* MWDATDisplay in Frameworks */ = {isa = PBXBuildFile; productRef = BDD2AA70BA1D7ED425CEBAF3 /* MWDATDisplay */; };
 		FBA2D9413831C23F8B52A2C2 /* MicUnavailable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78B2B44BBBE89C11B00C73AB /* MicUnavailable.swift */; };
 		FFD6573D999944FDB75365A8 /* ServerSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F3903312C0E811C6100CF74 /* ServerSpeech.swift */; };
 /* End PBXBuildFile section */
@@ -133,6 +136,26 @@
 		F906A8643B27F0D39E913D86 /* RollingRecognition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollingRecognition.swift; sourceTree = "<group>"; };
 		FDE38AE082FEF30D92155D44 /* RayBanTranslatorTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = RayBanTranslatorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		150187BB52B830AC4D351302 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				13031C0D12854FB82EA47E40 /* MWDATCore in Frameworks */,
+				F9437DA1ED224FFCE3E3CA25 /* MWDATDisplay in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		862741FD70072C04BAAD7309 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F65D4FB51F5B771613E8E985 /* MWDATMockDevice in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		3CBDC51C51E41B1619214DFC = {
@@ -297,6 +320,7 @@
 			buildPhases = (
 				AD647A40DDC094682A16248D /* Sources */,
 				2089F386F01F93F9008C437B /* Resources */,
+				150187BB52B830AC4D351302 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -304,6 +328,8 @@
 			);
 			name = RayBanTranslator;
 			packageProductDependencies = (
+				7E6371884BF9A6D22C46AA31 /* MWDATCore */,
+				BDD2AA70BA1D7ED425CEBAF3 /* MWDATDisplay */,
 			);
 			productName = RayBanTranslator;
 			productReference = E18FDDF1CBB202F68132B38F /* RayBanTranslator.app */;
@@ -314,6 +340,7 @@
 			buildConfigurationList = D45190C4E4B67C37B8019946 /* Build configuration list for PBXNativeTarget "RayBanTranslatorTests" */;
 			buildPhases = (
 				0DCBB0E673EC7277C988582B /* Sources */,
+				862741FD70072C04BAAD7309 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -322,6 +349,7 @@
 			);
 			name = RayBanTranslatorTests;
 			packageProductDependencies = (
+				CEF5EBA37A9BA3D0936006BC /* MWDATMockDevice */,
 			);
 			productName = RayBanTranslatorTests;
 			productReference = FDE38AE082FEF30D92155D44 /* RayBanTranslatorTests.xctest */;
@@ -355,6 +383,9 @@
 			);
 			mainGroup = 3CBDC51C51E41B1619214DFC;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4F5395DB7B4EEFCFE1E4082C /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 87A58B3D329811CCE1DFAF94 /* Products */;
 			projectDirPath = "";
@@ -681,6 +712,35 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		4F5395DB7B4EEFCFE1E4082C /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/meta/meta-wearables-dat-ios";
+			requirement = {
+				kind = exactVersion;
+				version = 1.2.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7E6371884BF9A6D22C46AA31 /* MWDATCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4F5395DB7B4EEFCFE1E4082C /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
+			productName = MWDATCore;
+		};
+		BDD2AA70BA1D7ED425CEBAF3 /* MWDATDisplay */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4F5395DB7B4EEFCFE1E4082C /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
+			productName = MWDATDisplay;
+		};
+		CEF5EBA37A9BA3D0936006BC /* MWDATMockDevice */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4F5395DB7B4EEFCFE1E4082C /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
+			productName = MWDATMockDevice;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 9F7008556663D902EAD0C016 /* Project object */;
 }

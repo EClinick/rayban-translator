@@ -3,3 +3,8 @@ APP_BUNDLE_ID = com.yourname.raybantranslator
 
 // Paid team for TestFlight: the 10-character Team ID from developer.apple.com > Membership details.
 // DEVELOPMENT_TEAM = ABCDE12345
+
+// Captions on Meta Ray-Ban Display work without these while Developer Mode is on in Meta AI.
+// To use an app registered at wearables.developer.meta.com, set both from its Configuration page.
+// META_APP_ID = YOUR_META_APP_ID
+// CLIENT_TOKEN = YOUR_CLIENT_TOKEN
