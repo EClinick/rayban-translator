@@ -1,10 +1,10 @@
 # Live Translator for iPhone
 
-The iPhone's mic hears the other person. The app recognizes the speech on the phone, translates it, and speaks the translation through your Meta glasses. Only the text to translate leaves the phone.
+The iPhone's mic hears the other person. The app recognizes the speech, translates it, and speaks the translation through your Meta glasses. English is recognized on the phone. Thai audio goes to Apple. See [Privacy](#privacy).
 
 - **Languages:** Thai and English, or Spanish and English. One direction at a time; the arrows button swaps it.
 - **Glasses:** any that connect as a Bluetooth headset with a mic, including Meta Ray-Ban Display and Ray-Ban Meta. The app never checks the model or name.
-- **Needs:** an iPhone with iOS 26 or later. A free Apple ID is enough for the cable install.
+- **Needs:** an iPhone with iOS 26 or later. Thai speech needs an internet connection. A free Apple ID is enough for the cable install.
 
 What has and has not been tested is listed [below](#tested-so-far).
 
@@ -85,10 +85,11 @@ open ios/RayBanTranslator.xcodeproj
 ## First run
 
 1. **Glasses.** Pair them in the Meta AI app as usual. Put them on, and check that they show as connected in the iPhone's **Settings > Bluetooth**.
-2. **Speech models.** In the app, tap the gear. Under **Speech recognition**, tap **Download** for Thai and English. Use Wi-Fi and keep the app open until both show a check mark. See [Thai speech model](#thai-speech-model) if it fails.
+2. **Speech recognition.** In the app, tap the gear. Under **Speech recognition**, Thai shows **Online (Apple)** and needs no download. Tap **Download** for English, on Wi-Fi, and keep the app open until the check mark appears.
+   For Thai, also check that **Enable Dictation** is on in the iPhone's **Settings > General > Keyboard**. Apple's online recognition can refuse to work without it.
 3. **Offline translation.** In the same screen, tap **Download** next to **Offline Thai and English**. The app uses it when ChatGPT is unavailable.
 4. **ChatGPT.** Tap **Continue with ChatGPT**, then **Continue**, and sign in. Allow the app to use your ChatGPT plan. Nothing has to be registered first. This plan usage is shared with Codex.
-5. Tap **Done**, then **Start**. Allow the **microphone** and **speech recognition**.
+5. Tap **Done**, then **Start**. Allow the **microphone** and **speech recognition**. iOS says that speech data is sent to Apple; the app does that for Thai only, unless your iPhone cannot recognize another language itself.
 
 To use the app without ChatGPT, set **Translator** to **Apple Translation (offline)** in Settings.
 
@@ -98,6 +99,7 @@ To use the app without ChatGPT, set **Translator** to **Apple Translation (offli
 2. Check **They speak** and **You hear**. The arrows button swaps them.
 3. Tap **Start**. The status card should name the iPhone's mic and your **glasses**.
    If it names the iPhone's speaker, take the glasses out and put them on again, or choose them under the audio output button in Control Center.
+   For Thai it also says **Thai speech is processed by Apple**.
 4. Lock the screen if you like. Start always has to be tapped with the app open.
 5. After a call or Siri, the app continues by itself when iOS allows it. Otherwise tap **Resume**.
 
@@ -109,18 +111,38 @@ Tap the chart button for the median and 90th percentile of each stage, then the 
 
 They hold times and token counts. They hold what was said only if you turn on **Include what was said in the latency log**. On a Mac, `python3 scripts/latency_report.py FILE` prints the same table, so the numbers compare directly with Phase 0.
 
+Each line says how speech was recognized: `stt` and `stt_mode` (`on-device` or `server`). For server recognition, `stt_rolls` counts the requests finished since you tapped Start. The report lists each recognizer separately.
+
 End to end runs from the end of speech to the moment sound should leave the speaker. The Bluetooth part is the delay that iOS reports, not a measurement.
 
-## Thai speech model
+## Thai speech recognition
 
-Thai runs on the iPhone. Apple lists Thai under [on-device dictation](https://www.apple.com/ios/feature-availability/), and the app uses it through `DictationTranscriber`; Apple's newer `SpeechTranscriber` has no Thai. `DictationTranscriber` never sends audio to Apple.
+**Thai is recognized by Apple's servers.** The iPhone this was tested on offers apps no on-device Thai model, although Thai dictation on the keyboard works. An earlier version of this page said that **Download** installs one. That was wrong: it came from the simulator, which lists Thai, while that iPhone does not.
 
-The app's **Download** button installs the model. Apple [says](https://developer.apple.com/videos/play/wwdc2025/277/) this needs no Siri or keyboard dictation settings. If the download fails:
+The app asks the iPhone about each language separately. A language it can recognize itself stays on the iPhone, and a missing download is never replaced by the server.
 
-1. Check Wi-Fi and free storage, and tap **Download** again.
-2. In **Settings > General > Keyboard**, add the **Thai** keyboard and turn on **Enable Dictation**. Wait a few minutes on Wi-Fi, then tap **Download** again.
+Apple limits this service, and the app works around the limits:
 
-Without the model, **Start** refuses to run and says so. The microphone test still records, and says the recognizer is not installed.
+| Limit | What the app does |
+| --- | --- |
+| About one minute per request | Starts a new request at each pause, or after 50 seconds without one. Cuts in mid-speech overlap, and the repeated words are removed |
+| One request at a time | The next request waits for the final text of the last one, then catches up |
+| [1000 requests per hour](https://developer.apple.com/library/archive/qa/qa1951/_index.html) for each iPhone | Makes requests longer when it nears the limit. If Apple refuses, it says so and tries again after 15 seconds, then less often |
+| Needs internet | Says **No internet connection** and continues by itself. Up to the last 10 seconds of missed speech are then recognized |
+
+If it says that Apple's recognition needs Dictation, turn on **Enable Dictation** in **Settings > General > Keyboard**.
+
+## Privacy
+
+| Data | Where it goes |
+| --- | --- |
+| Thai speech | Apple's servers, while the app runs with **They speak: Thai** and in the Thai microphone test. Apple may use it to improve its recognition |
+| English speech | Stays on the iPhone |
+| Another language | On the iPhone, unless Settings shows **Online (Apple)** for it |
+| Text to translate | OpenAI, with your ChatGPT plan. With **Apple Translation (offline)** it stays on the iPhone |
+| Recordings and latency logs | Stay on the iPhone until you share them |
+
+Tell the other person before you use it.
 
 ## Compare the three mic positions
 
@@ -128,7 +150,7 @@ This shows which mic hears the other person best. You need a Thai speaker standi
 
 **Hold the iPhone itself. Do not use iPhone Mirroring:** [Apple blocks the mic](https://support.apple.com/en-us/120421) while it is on.
 
-1. Install the [Thai speech model](#thai-speech-model).
+1. Check that the iPhone is online, because [Thai is recognized by Apple](#thai-speech-recognition). English needs its model from Settings instead.
 2. Tap **Stop**, then the gear, then **Three-way microphone test**. Leave **Spoken language** on **Thai**, or choose **English** if English will be read.
 3. **Glasses mic:** wear the glasses and stay silent. Tap **Record**. After the 3-second countdown your partner reads the text on screen; recording lasts 10 seconds.
 4. **iPhone on a table:** put the iPhone face up, 1 m from your partner. Tap **Record**; your partner reads the same text.
@@ -142,15 +164,16 @@ Each result keeps the mic and the recognizer apart:
 
 | Result | Meaning |
 | --- | --- |
-| Mic OK (-18 dBFS), 20 words | Both work |
-| Mic OK (-18 dBFS), 0 words, recognizer Thai not installed | The mic works. Install the model |
-| Mic OK (-18 dBFS), 0 words, recognizer Thai | The mic works, but nothing sounded like Thai. Check the spoken language |
+| Mic OK (-18 dBFS), 20 words, recognizer Thai, online (Apple) | Both work |
+| Mic OK (-18 dBFS), 0 words, recognizer Thai, online (Apple) | The mic works, but nothing sounded like Thai. Check the spoken language |
+| Mic OK (-18 dBFS), 0 words, recognizer Thai failed | The mic works, but Apple did not answer. The line below says why, such as no internet connection |
+| Mic OK (-18 dBFS), 0 words, recognizer English not installed | The mic works. Download the model in Settings |
 | Mic nearly silent (-70 dBFS) | The mic picks up almost nothing |
 | Microphone unavailable | No take was saved. The message says why |
 
 **If the glasses fail or stay nearly silent,** read the text yourself while wearing them. Their mic is built to [pick up the wearer and suppress other people](https://wearables.developer.meta.com/docs/develop/dat/microphones-and-speakers/), so a silent wearer and a quiet result can be normal. If your own voice is missing too, check that the glasses are connected in **Settings > Bluetooth** and work in a phone call.
 
-Recordings stay on the iPhone, in **Files > On My iPhone > Live Translator > MicTest**, and are left out of backups. Delete them there. Do not commit them.
+The saved recordings stay on the iPhone, in **Files > On My iPhone > Live Translator > MicTest**, and are left out of backups. Delete them there. Do not commit them.
 
 ## ChatGPT sign-in
 
@@ -174,11 +197,13 @@ iOS 27 requires the entitlement `com.apple.developer.background-tasks.continued-
 | Tested | Result |
 | --- | --- |
 | Unit tests, iOS 26.5 and 27.2 simulators | Pass |
-| Interface, Apple voice, latency log, mic recording, Thai model download | Work in the simulator |
+| Interface, Apple voice, latency log, mic recording | Work in the simulator |
+| English to Thai, heard through Ray-Ban Display | Works on an iPhone |
+| Thai through Apple's servers, with the app's recognizer code | Works on macOS with a synthetic voice, including cuts at pauses and in mid-speech |
 | English recognition with the app's recognizer code | Works on macOS |
-| ChatGPT sign-in page | Opens from the app; nobody has signed in |
+| ChatGPT sign-in page | Opens from the app; a complete sign-in is not confirmed |
 
-**Not tested, because it needs your iPhone, glasses or account:** Thai recognition, Bluetooth routing, a locked screen, calls and Siri, Apple Translation, and a real ChatGPT translation. The simulator lists Thai and downloads it but cannot run recognition.
+**Not tested yet:** Thai to English on an iPhone, Apple's rate limit and a real network outage (both only simulated), a locked screen, and calls and Siri. The simulator lists Thai as an on-device language, which the tested iPhone does not.
 
 Not implemented, listed in Settings as such: gpt-realtime-translate, Soniox and Gemini Live Translate.
 
@@ -193,6 +218,6 @@ xcodebuild test -project RayBanTranslator.xcodeproj -scheme RayBanTranslator \
 - A simulator on a Mac without a mic hears only silence, so the app says the microphone is unavailable.
 - Use a simulator you have; `xcrun simctl list devices` lists them. Allow the Mac's microphone prompt for the simulator, or speech playback stalls.
 - After adding or removing files, run `xcodegen` (`brew install xcodegen`) and commit the project.
-- The launch argument `-demo` plays a scripted conversation.
-- Engines implement the protocols in `App/Providers/Protocols.swift`. `SpeechToSpeech` can replace all three stages.
+- The launch argument `-demo` plays a scripted conversation. `-noOnDeviceSpeech th` makes the simulator treat Thai as an iPhone does.
+- Engines implement the protocols in `App/Providers/Protocols.swift`. `SpeechToSpeech` can replace all three stages. A recognizer such as Soniox implements `SpeechToText`, or `ServerSpeechService` if it also works in limited requests.
 - The place for a two-mic mode is marked `PHASE 2 HOOK: dualRoute` in `App/Audio/AudioRoute.swift`.
