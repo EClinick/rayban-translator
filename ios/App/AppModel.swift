@@ -50,14 +50,18 @@ final class AppModel {
     var showsPlanWelcome = false
 
     var pair: LanguagePair { didSet { save(); if pair != oldValue { restart() } } }
-    /// False translates from the pair's first language to its second.
-    var isReversed: Bool { didSet { save(); if isReversed != oldValue { restart() } } }
     var translatorChoice: TranslatorChoice { didSet { save(); if translatorChoice != oldValue { restart() } } }
     var prefersPhoneSpeaker: Bool { didSet { save(); if prefersPhoneSpeaker != oldValue { restart() } } }
     var logsText: Bool { didSet { save() } }
 
-    var source: Language { isReversed ? pair.second : pair.first }
-    var target: Language { isReversed ? pair.first : pair.second }
+    var source: Language {
+        get { pair.first }
+        set { pair = pair.speaking(newValue) }
+    }
+    var target: Language {
+        get { pair.second }
+        set { pair = pair.hearing(newValue) }
+    }
     /// The other person's voice leaves the iPhone while this is true.
     var isRecognizedOnline: Bool { models.mode(for: source) == .server }
     var isActive: Bool { state != .stopped }
@@ -76,8 +80,7 @@ final class AppModel {
     init() {
         auth = ChatGPTAuth()
         chatGPT = ChatGPTTranslator(auth: auth)
-        pair = LanguagePair.all.first { $0.id == UserDefaults.standard.string(forKey: "pair") } ?? LanguagePair.all[0]
-        isReversed = defaults.bool(forKey: "reversed")
+        pair = LanguagePair(savedIn: .standard)
         translatorChoice = defaults.string(forKey: "translator").flatMap(TranslatorChoice.init) ?? .chatGPT
         prefersPhoneSpeaker = defaults.bool(forKey: "phoneSpeaker")
         logsText = defaults.bool(forKey: "logText")
@@ -87,8 +90,7 @@ final class AppModel {
     }
 
     private func save() {
-        defaults.set(pair.id, forKey: "pair")
-        defaults.set(isReversed, forKey: "reversed")
+        pair.save(in: defaults)
         defaults.set(translatorChoice.rawValue, forKey: "translator")
         defaults.set(prefersPhoneSpeaker, forKey: "phoneSpeaker")
         defaults.set(logsText, forKey: "logText")

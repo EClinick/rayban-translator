@@ -34,7 +34,10 @@ final class SystemVoice: NSObject, TextToSpeech, AVSpeechSynthesizerDelegate {
         let region = language.locale.identifier(.bcp47)
         let standard = AVSpeechSynthesisVoice(language: region)
         return AVSpeechSynthesisVoice.speechVoices()
-            .filter { $0.language.hasPrefix(language.rawValue + "-") && $0.voiceTraits.isEmpty }
+            .filter {
+                (language.needsExactRegion ? $0.language == region : $0.language.hasPrefix(language.rawValue + "-"))
+                    && $0.voiceTraits.isEmpty
+            }
             .max { score($0, region, standard) < score($1, region, standard) } ?? standard
     }
 
@@ -43,9 +46,27 @@ final class SystemVoice: NSObject, TextToSpeech, AVSpeechSynthesizerDelegate {
         voice.quality.rawValue * 4 + (voice.language == region ? 2 : 0) + (voice.identifier == standard?.identifier ? 1 : 0)
     }
 
+    /// A short word that the voice can pronounce.
+    static func warmUp(_ language: Language) -> String {
+        switch language {
+        case .english: "ok"
+        case .french: "oui"
+        case .german: "ja"
+        case .indonesian: "ya"
+        case .italian: "sì"
+        case .japanese: "はい"
+        case .korean: "네"
+        case .chinese: "好"
+        case .portuguese: "sim"
+        case .spanish: "sí"
+        case .thai: "ครับ"
+        case .vietnamese: "vâng"
+        }
+    }
+
     /// The first utterance after launch starts about 0.25 s late, so spend that silently.
     func prepare(_ language: Language) async {
-        let utterance = AVSpeechUtterance(string: language == .thai ? "ครับ" : "ok")
+        let utterance = AVSpeechUtterance(string: Self.warmUp(language))
         utterance.volume = 0
         do { for try await _ in play(utterance, language) {} } catch {}
     }

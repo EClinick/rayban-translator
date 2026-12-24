@@ -457,7 +457,10 @@ struct RecognitionModeTests {
         let models = SpeechModels(support: RecognitionSupport(
             onDevice: { $0 == .thai ? .unsupported : $0 == .english ? .installed : .needsDownload }, server: { _ in true }))
         for language in Language.allCases { await models.check(language) }
-        #expect(models.status == [.thai: .online, .english: .installed, .spanish: .needsDownload])
+        #expect(models.status.count == Language.allCases.count)
+        #expect(models.status[.thai] == .online)
+        #expect(models.status[.english] == .installed)
+        #expect(models.status[.spanish] == .needsDownload)
         #expect(models.mode(for: .thai) == .server)
         #expect(models.mode(for: .english) == .onDevice)
         #expect(models.mode(for: .spanish) == nil)
