@@ -86,6 +86,19 @@ struct ResponsesStreamTests {
         #expect(body["stream"] as? Bool == true)
         #expect(Set(body.keys) == ["model", "instructions", "input", "store", "stream", "reasoning"])
     }
+
+    @Test func instructionsNameBothLanguagesAndDescribeOnlyTheTarget() {
+        for source in Language.allCases {
+            for target in Language.allCases where target != source {
+                let text = ChatGPTTranslator.instructions(source, target)
+                #expect(text.contains("from \(source.promptName) to \(target.promptName) for speaking aloud."))
+                #expect(text.contains("Simplified characters") == (target == .chinese))
+                #expect(text.contains("です/ます") == (target == .japanese))
+                #expect(text.contains("Thai script") == (target == .thai))
+                #expect(text.hasSuffix("Output only the translation."))
+            }
+        }
+    }
 }
 
 private final class MemoryStore: SecretStore {
