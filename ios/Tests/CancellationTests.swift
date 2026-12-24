@@ -1,4 +1,5 @@
 import AVFAudio
+import Foundation
 import Testing
 @testable import RayBanTranslator
 
@@ -31,5 +32,30 @@ struct CancellationTests {
         #expect(uptime() - cancelled < 1)
         #expect(test.results.isEmpty)
         #expect(test.problem == nil)
+    }
+
+    @Test func aTakeCancelledDuringRecognitionLeavesTheEarlierOneAlone() async throws {
+        let test = MicTest(route: AudioRoute()) { recording in
+            // Recognition that finishes normally although it was cancelled.
+            if recording.samples[0] > 0.5 { withUnsafeCurrentTask { $0?.cancel() } }
+            return (recording.samples[0] > 0.5 ? "cancelled" : "kept", nil)
+        }
+        func take(_ level: Float) -> Task<Void, any Error> {
+            let recording = AudioChunk(samples: [Float](repeating: level, count: 16_000), sampleRate: 16_000, endTime: 0)
+            return Task { try await test.evaluate(recording, .table, input: "test") }
+        }
+        await #expect(throws: CancellationError.self) { try await take(0.9).value }
+        #expect(test.results.isEmpty)
+        #expect(test.files.isEmpty)
+
+        try await take(0.1).value
+        let folder = try #require(test.folder)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let before = try test.files.map { try Data(contentsOf: $0) }
+        #expect(before.count == 3)
+
+        await #expect(throws: CancellationError.self) { try await take(0.9).value }
+        #expect(test.results[.table]?.transcript == "kept")
+        #expect(try test.files.map { try Data(contentsOf: $0) } == before)
     }
 }

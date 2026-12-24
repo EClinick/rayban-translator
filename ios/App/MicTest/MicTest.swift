@@ -70,7 +70,13 @@ final class MicTest {
     private let microphone = MicCapture()
     private var task: Task<Void, Never>?
 
-    init(route: AudioRoute) { self.route = route }
+    private let recognize: @Sendable (AudioChunk) async throws -> (String, Double?)
+
+    init(route: AudioRoute,
+         recognize: @escaping @Sendable (AudioChunk) async throws -> (String, Double?) = MicTest.recognize) {
+        self.route = route
+        self.recognize = recognize
+    }
 
     /// Recordings plus the comparison, for the Share sheet.
     var files: [URL] {
@@ -123,21 +129,25 @@ final class MicTest {
         let input = route.input
         let recording = try await capture()
         route.deactivate()
+        try await evaluate(recording, position, input: input)
+    }
 
+    func evaluate(_ recording: AudioChunk, _ position: Position, input: String) async throws {
         phase = .recognizing
-        let file = try folderForRun().appending(path: "\(position.rawValue).wav")
-        try Self.save(recording, to: file)
         var result = Result(position: position, input: input, sampleRate: recording.sampleRate,
                             levelDBFS: Double(PauseDetector.decibels(recording.samples)))
         do {
-            let (text, confidence) = try await Self.recognize(recording)
+            let (text, confidence) = try await recognize(recording)
             result.transcript = text
             result.confidence = confidence
             result.words = Self.wordCount(text)
         } catch {
-            try Task.checkCancellation()
             result.error = error.localizedDescription
         }
+        // Nothing is saved before this, so a cancelled take cannot replace an earlier one.
+        try Task.checkCancellation()
+        let file = try folderForRun().appending(path: "\(position.rawValue).wav")
+        try Self.save(recording, to: file)
         results[position] = result
         try writeComparison()
     }
