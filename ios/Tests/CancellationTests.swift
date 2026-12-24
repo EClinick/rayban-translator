@@ -18,7 +18,7 @@ struct CancellationTests {
     @Test func cancelEndsAMicTestRecordingAtOnce() async throws {
         let input = FakeInput(format(48_000))
         let test = MicTest(route: AudioRoute(session: FakeSession([phone])), microphone: MicCapture { input },
-                           countdown: 0.2, hasPermission: { true })
+                           countdown: 0.2, hasPermission: { true }, requestSpeech: { true })
         test.record(.table)
         let speaking = Task {
             while !Task.isCancelled {

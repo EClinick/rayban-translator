@@ -205,7 +205,7 @@ final class AppModel {
     }
 
     /// Not isolated, because Speech answers on a background thread.
-    private nonisolated static func requestSpeechPermission() async -> Bool {
+    nonisolated static func requestSpeechPermission() async -> Bool {
         await withCheckedContinuation { continuation in
             SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0 == .authorized) }
         }

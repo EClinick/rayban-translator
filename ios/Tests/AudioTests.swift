@@ -1,4 +1,5 @@
 import AVFAudio
+import Synchronization
 import Testing
 @testable import RayBanTranslator
 
@@ -208,7 +209,7 @@ struct MicTestRouteTests {
 
     @Test func aMicThatSendsNothingFailsTheTake() async throws {
         let test = MicTest(route: AudioRoute(session: FakeSession([phone, glasses])),
-                           microphone: MicCapture(patience: 0.3) { FakeInput(format(16_000)) }, hasPermission: { true })
+                           microphone: MicCapture(patience: 0.3) { FakeInput(format(16_000)) }, hasPermission: { true }, requestSpeech: { true })
         test.record(.glasses)
         try await finish(test)
         #expect(test.problem?.contains("sends no audio") == true)
@@ -220,7 +221,7 @@ struct MicTestRouteTests {
         let session = FakeSession([phone, glasses])
         let input = FakeInput(format(16_000))
         let test = MicTest(route: AudioRoute(session: session), microphone: MicCapture { input }, countdown: 0,
-                           hasPermission: { true })
+                           hasPermission: { true }, requestSpeech: { true })
         test.record(.glasses)
         while input.block == nil { try await Task.sleep(for: .milliseconds(5)) }
         input.send(seconds: 1)
@@ -238,7 +239,7 @@ struct MicTestRouteTests {
     func aTakeNearSilenceIsFlagged(amplitude: Float, silent: Bool) async throws {
         let input = FakeInput(format(8_000))
         let test = MicTest(route: AudioRoute(session: FakeSession([phone, glasses])), microphone: MicCapture { input },
-                           countdown: 0, hasPermission: { true }) { _, _ in .init(text: "") }
+                           countdown: 0, hasPermission: { true }, requestSpeech: { true }) { _, _ in .init(text: "") }
         test.record(.glasses)
         while input.block == nil { try await Task.sleep(for: .milliseconds(5)) }
         for _ in 0..<11 { input.send(seconds: 1, amplitude: amplitude) }
@@ -255,7 +256,7 @@ struct MicTestRouteTests {
     private func problem(_ session: FakeSession, _ input: FakeInput, _ position: MicTest.Position = .table,
                          allowed: Bool = true, during: (MicTest) async throws -> Void = { _ in }) async throws -> String {
         let test = MicTest(route: AudioRoute(session: session), microphone: MicCapture(patience: 5) { input },
-                           hasPermission: { allowed })
+                           hasPermission: { allowed }, requestSpeech: { true })
         test.record(position)
         var counted = false
         let watching = Task { while test.active != nil {
@@ -365,10 +366,35 @@ struct RecognizerReadinessTests {
         #expect(result.headline.hasSuffix("recognizer Thai, online (Apple)"))
     }
 
+    /// A fresh install, where the test runs before Start ever asked.
+    @Test(arguments: [true, false])
+    func speechPermissionIsAskedBeforeRecording(allowed: Bool) async throws {
+        let input = FakeInput(format(16_000))
+        let session = FakeSession([phone])
+        let answer = Mutex<Bool?>(nil)
+        let test = MicTest(route: AudioRoute(session: session), microphone: MicCapture { input }, countdown: 0,
+                           hasPermission: { true }, requestSpeech: {
+            #expect(await session.calls.isEmpty)
+            answer.withLock { $0 = allowed }
+            return allowed
+        }) { _, language in
+            guard answer.withLock({ $0 }) == true else { throw ServerSpeechError(failure: .notAllowed, language: language) }
+            return .init(text: "สวัสดีครับ", mode: .server)
+        }
+        test.record(.table)
+        while input.block == nil { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<11 { input.send(seconds: 1) }
+        while test.active != nil { try await Task.sleep(for: .milliseconds(5)) }
+        if let folder = test.folder { try FileManager.default.removeItem(at: folder) }
+        let result = try #require(test.results[.table])
+        #expect(result.recognizer == (allowed ? .ready : .failed))
+        #expect(result.error?.contains("Speech recognition is off") == (allowed ? nil : true))
+    }
+
     @Test func recordsWithThePickedLanguage() async throws {
         let input = FakeInput(format(16_000))
         let test = MicTest(route: AudioRoute(session: FakeSession([phone, glasses])), microphone: MicCapture { input },
-                           countdown: 0, hasPermission: { true }) { _, language in .init(text: language.rawValue) }
+                           countdown: 0, hasPermission: { true }, requestSpeech: { true }) { _, language in .init(text: language.rawValue) }
         #expect(test.language == .thai)
         test.language = .english
         test.record(.glasses)

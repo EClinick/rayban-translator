@@ -123,15 +123,18 @@ final class MicTest {
     private var task: Task<Void, Never>?
 
     private let hasPermission: @Sendable () async -> Bool
+    private let requestSpeech: @Sendable () async -> Bool
     private let recognize: @Sendable (AudioChunk, Language) async throws -> Heard
 
     init(route: AudioRoute, microphone: MicCapture = MicCapture(), countdown: Double = 3,
          hasPermission: @escaping @Sendable () async -> Bool = { await AVAudioApplication.requestRecordPermission() },
+         requestSpeech: @escaping @Sendable () async -> Bool = AppModel.requestSpeechPermission,
          recognize: @escaping @Sendable (AudioChunk, Language) async throws -> Heard = MicTest.recognize) {
         self.route = route
         self.microphone = microphone
         self.countdown = countdown
         self.hasPermission = hasPermission
+        self.requestSpeech = requestSpeech
         self.recognize = recognize
     }
 
@@ -176,6 +179,10 @@ final class MicTest {
     private func run(_ position: Position) async throws {
         let language = language
         guard await hasPermission() else { throw MicUnavailable(.denied) }
+        // Asked before recording, while the iPhone is still in hand. A refusal does not stop the take,
+        // which still checks the mic; recognition then reports it.
+        _ = await requestSpeech()
+        try Task.checkCancellation()
         phase = .connecting
         try route.activate(position == .glasses ? .glassesMic : .phoneMic)
         try await route.useInput(position.port)
