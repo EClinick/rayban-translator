@@ -43,9 +43,6 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: Listens to the conversation so it can be translated. Audio stays on this iPhone.
         NSSpeechRecognitionUsageDescription: Turns speech into text on this iPhone so it can be translated.
-        ChatGPTClientID: $(CHATGPT_CLIENT_ID)
-        ChatGPTRedirectHost: $(CHATGPT_REDIRECT_HOST)
-        ChatGPTRedirectPath: $(CHATGPT_REDIRECT_PATH)
   RayBanTranslatorTests:
     type: bundle.unit-test
     platform: iOS

@@ -7,23 +7,6 @@ struct SignInError: Error, LocalizedError, Equatable {
     var errorDescription: String? { message }
 }
 
-/// Values from the build configuration. Empty means OpenAI's open-source flow, which registers a
-/// client for the user at first sign-in.
-struct ChatGPTConfiguration: Sendable {
-    var clientID = ""
-    var redirectHost = ""
-    var redirectPath = ""
-
-    /// A client that OpenAI issued in advance, with an HTTPS callback into this app.
-    var isPreregistered: Bool { !clientID.isEmpty && !redirectHost.isEmpty && !redirectPath.isEmpty }
-
-    static var fromBundle: ChatGPTConfiguration {
-        func value(_ key: String) -> String { Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "" }
-        return ChatGPTConfiguration(clientID: value("ChatGPTClientID"), redirectHost: value("ChatGPTRedirectHost"),
-                                    redirectPath: value("ChatGPTRedirectPath"))
-    }
-}
-
 /// Sign in with ChatGPT, with permission to use the ChatGPT plan, as OpenAI documents it:
 /// https://developers.openai.com/siwc/token-sharing-open-source/sign-in
 ///
@@ -80,15 +63,13 @@ actor ChatGPTAuth {
 
     typealias HTTP = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
-    nonisolated let configuration: ChatGPTConfiguration
     private let store: any SecretStore
     private let http: HTTP
     private var cached: Record?
     private var refresh: Task<Record, any Error>?
 
-    init(configuration: ChatGPTConfiguration = .fromBundle, store: any SecretStore = Keychain(account: "default"),
+    init(store: any SecretStore = Keychain(account: "default"),
          http: @escaping HTTP = { try await URLSession.shared.data(for: $0) }) {
-        self.configuration = configuration
         self.store = store
         self.http = http
     }
@@ -122,7 +103,7 @@ actor ChatGPTAuth {
 
     func authorizationURL(_ attempt: Attempt, redirect: String) throws -> URL {
         let record = try record()
-        let known = configuration.isPreregistered ? configuration.clientID : record.clientID
+        let known = record.clientID
         var query = [
             "client_id": known ?? Self.registrationClient,
             "ext_agent_host_id": record.hostID,
@@ -156,7 +137,7 @@ actor ChatGPTAuth {
                               : "ChatGPT sign-in was not completed: \(error)")
         }
         var record = try record()
-        let known = configuration.isPreregistered ? configuration.clientID : record.clientID
+        let known = record.clientID
         let returned = answer["client_id"]
         if let known, let returned, returned != known {
             throw SignInError(message: "ChatGPT returned a different client than this iPhone registered. Try again.")

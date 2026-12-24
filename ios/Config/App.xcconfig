@@ -7,12 +7,4 @@ APP_BUNDLE_ID = com.example.raybantranslator
 // Your team, or empty to choose it in Xcode under Signing & Capabilities.
 DEVELOPMENT_TEAM =
 
-// Sign in with ChatGPT. Leave these empty for OpenAI's open-source flow, which registers a client
-// for you at first sign-in. Fill in all three only if OpenAI has issued you a client ID with an
-// HTTPS callback, which also needs a paid Apple account. See ios/README.md.
-// The callback is https://CHATGPT_REDIRECT_HOST + CHATGPT_REDIRECT_PATH.
-CHATGPT_CLIENT_ID =
-CHATGPT_REDIRECT_HOST =
-CHATGPT_REDIRECT_PATH =
-
 #include? "Local.xcconfig"

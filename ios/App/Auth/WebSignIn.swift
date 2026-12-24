@@ -11,14 +11,6 @@ final class WebSignIn: NSObject, ASWebAuthenticationPresentationContextProviding
 
     func run() async throws {
         let attempt = ChatGPTAuth.Attempt()
-        if auth.configuration.isPreregistered {
-            try await throughHTTPSCallback(attempt)
-        } else {
-            try await throughLoopback(attempt)
-        }
-    }
-
-    private func throughLoopback(_ attempt: ChatGPTAuth.Attempt) async throws {
         let server = LoopbackServer(state: attempt.state)
         // Keeps the callback reachable for a while if the user switches apps for a sign-in code.
         let background = UIApplication.shared.beginBackgroundTask()
@@ -28,8 +20,7 @@ final class WebSignIn: NSObject, ASWebAuthenticationPresentationContextProviding
         }
         let redirect = try await server.start()
         let url = try await auth.authorizationURL(attempt, redirect: redirect)
-        // The callback goes to the loopback server, so this scheme is never used.
-        let dismissed = present(url, callback: .customScheme("rayban-translator-unused"))
+        let dismissed = try present(url)
         let waiting = Task {
             for await _ in dismissed { break }
             server.stop()
@@ -42,40 +33,17 @@ final class WebSignIn: NSObject, ASWebAuthenticationPresentationContextProviding
         throw CancellationError()
     }
 
-    /// Needs the Associated Domains capability, so a paid Apple developer account.
-    private func throughHTTPSCallback(_ attempt: ChatGPTAuth.Attempt) async throws {
-        let configuration = auth.configuration
-        let redirect = "https://\(configuration.redirectHost)\(configuration.redirectPath)"
-        let url = try await auth.authorizationURL(attempt, redirect: redirect)
-        let callback = ASWebAuthenticationSession.Callback.https(
-            host: configuration.redirectHost, path: configuration.redirectPath)
-        for await result in present(url, callback: callback) {
-            let returned = try result.get()
-            guard let parts = URLComponents(url: returned, resolvingAgainstBaseURL: false),
-                  let answer = ChatGPTAuth.callback(parts, state: attempt.state) else {
-                throw SignInError(message: "The sign-in answer did not belong to this attempt. Try again.")
-            }
-            return try await auth.finish(attempt, answer: answer, redirect: redirect)
-        }
-        throw CancellationError()
-    }
-
-    private func present(_ url: URL, callback: ASWebAuthenticationSession.Callback)
-        -> AsyncStream<Result<URL, any Error>> {
-        let (stream, continuation) = AsyncStream<Result<URL, any Error>>.makeStream()
-        let session = ASWebAuthenticationSession(url: url, callback: callback) { @Sendable url, error in
-            let cancelled = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
-            continuation.yield(url.map { .success($0) }
-                ?? .failure(cancelled ? CancellationError() : error ?? CancellationError()))
-            continuation.finish()
+    /// Opens the page. The returned stream ends when the sheet closes.
+    private func present(_ url: URL) throws -> AsyncStream<Void> {
+        let (dismissed, continuation) = AsyncStream<Void>.makeStream()
+        // The callback goes to the loopback server, so this scheme is never used.
+        let session = ASWebAuthenticationSession(url: url, callback: .customScheme("rayban-translator-unused")) {
+            @Sendable _, _ in continuation.finish()
         }
         session.presentationContextProvider = self
         self.session = session
-        if !session.start() {
-            continuation.yield(.failure(SignInError(message: "The sign-in page could not be opened.")))
-            continuation.finish()
-        }
-        return stream
+        guard session.start() else { throw SignInError(message: "The sign-in page could not be opened.") }
+        return dismissed
     }
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {

@@ -20,12 +20,6 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>ChatGPTClientID</key>
-	<string>$(CHATGPT_CLIENT_ID)</string>
-	<key>ChatGPTRedirectHost</key>
-	<string>$(CHATGPT_REDIRECT_HOST)</string>
-	<key>ChatGPTRedirectPath</key>
-	<string>$(CHATGPT_REDIRECT_PATH)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

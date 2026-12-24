@@ -154,7 +154,7 @@ struct ChatGPTAuthTests {
     private let redirect = "http://127.0.0.1:5000/auth/callback"
 
     private func signedIn(_ server: FakeOpenAI) async throws -> ChatGPTAuth {
-        let auth = ChatGPTAuth(configuration: .init(), store: MemoryStore(), http: server.answer)
+        let auth = ChatGPTAuth(store: MemoryStore(), http: server.answer)
         let attempt = ChatGPTAuth.Attempt()
         server.nonce.withLock { $0 = attempt.nonce }
         try await auth.finish(attempt, answer: ["code": "c", "client_id": FakeOpenAI.client], redirect: redirect)
@@ -168,7 +168,7 @@ struct ChatGPTAuthTests {
 
     @Test func firstSignInRegistersAndLaterOnesReuseTheClient() async throws {
         let server = try FakeOpenAI()
-        let fresh = ChatGPTAuth(configuration: .init(), store: MemoryStore(), http: server.answer)
+        let fresh = ChatGPTAuth(store: MemoryStore(), http: server.answer)
         let first = query(try await fresh.authorizationURL(.init(), redirect: redirect))
         #expect(first["client_id"] == "dynamic_agent_client")
         #expect(first["agent_name_hint"] == "rayban-translator")
@@ -182,13 +182,6 @@ struct ChatGPTAuthTests {
         #expect(again["client_id"] == FakeOpenAI.client)
         #expect(again["agent_name_hint"] == nil)
         #expect(again["id_token_hint"] != nil)
-    }
-
-    @Test func configuredClientIsUsedInsteadOfRegistering() async throws {
-        let configuration = ChatGPTConfiguration(clientID: "oaiapp_mine", redirectHost: "example.com", redirectPath: "/cb")
-        let auth = ChatGPTAuth(configuration: configuration, store: MemoryStore(), http: try FakeOpenAI().answer)
-        #expect(configuration.isPreregistered)
-        #expect(query(try await auth.authorizationURL(.init(), redirect: "https://example.com/cb"))["client_id"] == "oaiapp_mine")
     }
 
     @Test func concurrentCallersShareOneRefresh() async throws {

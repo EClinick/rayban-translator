@@ -97,25 +97,11 @@ This shows which mic hears the other person best. You need a Thai speaker standi
 
 Recordings stay on the iPhone, in **Files > On My iPhone > Live Translator > MicTest**, and are left out of backups. Delete them there. Do not commit them.
 
-## ChatGPT sign-in options
+## ChatGPT sign-in
 
-**Default, nothing to set up.** The app uses OpenAI's [open-source flow](https://developers.openai.com/siwc/token-sharing-open-source/sign-in). At your first sign-in OpenAI issues a client ID for this installation, which the app keeps in the Keychain with the tokens. The sign-in page returns to a local address inside the app. OpenAI documents this for open-source apps but does not mention phones, so it could change.
+There is nothing to set up. The app uses OpenAI's [open-source flow](https://developers.openai.com/siwc/token-sharing-open-source/sign-in). At your first sign-in OpenAI issues a client ID for this installation, which the app keeps in the Keychain with the tokens. The sign-in page returns to a local address inside the app. OpenAI documents this for open-source apps but does not mention phones, so it could change.
 
-**Registered client, optional.** OpenAI's [native mobile flow](https://developers.openai.com/siwc/native-mobile) needs a client ID that OpenAI issues, and a paid Apple account:
-
-1. Ask for access with the [interest form](https://openai.com/form/sign-in-with-chatgpt-interest/). Once accepted, create a client at [platform.openai.com/oauth-apps](https://platform.openai.com/oauth-apps).
-2. Register a callback such as `https://yourdomain.com/chatgpt/callback`, on a domain you control.
-3. Serve `https://yourdomain.com/.well-known/apple-app-site-association` with a `webcredentials` entry for `TEAMID.your.bundle.id`.
-4. In Xcode, add the **Associated Domains** capability with `webcredentials:yourdomain.com`.
-5. Set these in `Local.xcconfig`:
-
-```
-CHATGPT_CLIENT_ID = the client ID
-CHATGPT_REDIRECT_HOST = yourdomain.com
-CHATGPT_REDIRECT_PATH = /chatgpt/callback
-```
-
-Ask OpenAI whether that client may use ChatGPT plan usage (`chatgpt.tokens.use.direct`). Their documentation does not say, and translation needs it.
+**If this flow fails on your iPhone,** set **Translator** to **Apple Translation (offline)**, which works meanwhile. The fallback for ChatGPT is OpenAI's registered-client [native mobile flow](https://developers.openai.com/siwc/native-mobile). It needs a client ID issued by OpenAI and a paid Apple developer account for Associated Domains. This app does not include it, but it can be added back later.
 
 ## When you need a paid Apple account
 
@@ -123,7 +109,7 @@ Ask OpenAI whether that client may use ChatGPT plan usage (`chatgpt.tokens.use.d
 | --- | --- |
 | Running longer than 7 days without reinstalling | Free profiles expire after 7 days; paid ones last a year |
 | TestFlight or the App Store | Paid only |
-| The registered ChatGPT client | Associated Domains is not available to Personal Teams |
+| OpenAI's registered-client sign-in, if it is added later | Associated Domains is not available to Personal Teams |
 | Possibly, translating with the screen locked on iOS 27 | See below |
 
 iOS 27 requires the entitlement `com.apple.developer.background-tasks.continued-processing.inference` for an app that runs its own model on the Neural Engine in the background. Apple does not say whether this covers its Speech framework. **Test it early:** start, lock the screen, and let someone speak for a minute. If translation stops, keep the app open and tell the developer.
