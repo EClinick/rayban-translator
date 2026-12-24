@@ -128,7 +128,7 @@ Apple limits this service, and the app works around the limits:
 | About one minute per request | Starts a new request at each pause, or after 50 seconds without one. Cuts in mid-speech overlap, and the repeated words are removed |
 | One request at a time | The next request waits for the final text of the last one, then catches up |
 | [1000 requests per hour](https://developer.apple.com/library/archive/qa/qa1951/_index.html) for each iPhone | Makes requests longer when it nears the limit. If Apple refuses, it says so and tries again after 15 seconds, then less often |
-| Needs internet | Says **No internet connection** and continues by itself. Up to the last 10 seconds of missed speech are then recognized |
+| Needs internet | Says **No internet connection** and continues by itself. Up to the last 10 seconds of missed speech are then recognized. A phrase that had already ended waits up to 5 minutes; after that the app says some speech was lost |
 
 If it says that Apple's recognition needs Dictation, turn on **Enable Dictation** in **Settings > General > Keyboard**.
 

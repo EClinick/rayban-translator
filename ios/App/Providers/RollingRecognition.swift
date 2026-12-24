@@ -56,8 +56,8 @@ final class RollingRecognition {
         var speechEnd: Double?
     }
 
-    /// Audio kept for overlaps and retries, in seconds.
-    private static let memory = 60.0
+    /// The most audio kept for a request that has to wait, in seconds. About 20 MB.
+    private static let memory = 300.0
 
     private let service: any ServerSpeechService
     private let language: Language
@@ -87,7 +87,15 @@ final class RollingRecognition {
     private var failures = 0
     private var retryAt = -Double.infinity
     private var openings: [Double] = []
-    private var status: String? { didSet { if status != oldValue { emit(.status(status)) } } }
+    private static let lostSpeech = "Some speech was lost."
+    /// Speech waited longer than `memory` during the current problem.
+    private var hasLostSpeech = false
+    private var status: String? {
+        didSet {
+            if status == nil { hasLostSpeech = false }
+            if status != oldValue { emit(.status(status)) }
+        }
+    }
 
     /// `update` receives what the service reports. It has to come back through `handle(_:_:)`.
     init(service: any ServerSpeechService, language: Language, policy: Policy = Policy(),
@@ -112,7 +120,9 @@ final class RollingRecognition {
         rate = chunk.sampleRate
         audio += chunk.samples
         // Trimmed in blocks, because removing from the front copies the rest.
-        let spare = audio.count - Int(Self.memory * rate)
+        let oldest = requests.first { !$0.isDone }?.start ?? position
+        let needed = max(position - Self.memory, min(oldest, position - policy.replay))
+        let spare = Int(needed * rate) - audioStart
         if spare > Int(10 * rate) {
             audio.removeFirst(spare)
             audioStart += spare
@@ -130,11 +140,17 @@ final class RollingRecognition {
     func advance(to time: TimeInterval) throws {
         now = max(now, time)
         for index in requests.indices where requests[index].connection == nil && !requests[index].isDone {
-            guard let end = requests[index].end else {
+            guard requests[index].end != nil else {
                 requests[index].start = max(requests[index].start, position - policy.replay)
                 continue
             }
-            if hasEnded && (!isOnline || status != nil) || end < Double(audioStart) / rate { requests[index].isDone = true }
+            if hasEnded && (!isOnline || status != nil) {
+                requests[index].isDone = true
+            } else if Int(requests[index].start * rate) < audioStart {
+                requests[index].isDone = true
+                if !hasLostSpeech { status = (status.map { "\($0) " } ?? "") + Self.lostSpeech }
+                hasLostSpeech = true
+            }
         }
         while isOnline, now >= retryAt, !isConnected,
               let index = requests.firstIndex(where: { $0.connection == nil && !$0.isDone }) {
@@ -334,7 +350,7 @@ final class RollingRecognition {
         let next = if failure == .offline { "It continues when the connection returns." } else {
             "Trying again in \(Int((delay ?? 1).rounded(.up))) s."
         }
-        return "\(failure.message(language)) \(next)"
+        return "\(failure.message(language)) \(next)\(hasLostSpeech ? " \(Self.lostSpeech)" : "")"
     }
 
     // MARK: Output

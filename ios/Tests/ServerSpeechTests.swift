@@ -321,6 +321,40 @@ struct RollingRecognitionTests {
         #expect(rig.statuses.last == .some(nil))
     }
 
+    /// Fails the first request once it has ended, and every later one until `end`.
+    private func limit(_ rig: Rig, until end: Double) {
+        rig.problem = { [server = rig.server] request, time in
+            let hasEnded = request > 0 || server.all[0].state.withLock { $0.isFinished }
+            return hasEnded && time < end ? .rateLimited : nil
+        }
+    }
+
+    /// One word is refused before any partial text, eight after some.
+    @Test(arguments: [1, 8])
+    func aSentenceOutlastsALongRateLimit(count: Int) throws {
+        let rig = Rig(Speech([words(count)], pause: 0))
+        limit(rig, until: 80)
+        try rig.play(until: 80)
+        #expect(rig.finals.isEmpty)
+        try rig.play(until: 120)
+        #expect(rig.text == text([words(count)]))
+        #expect(rig.statuses.allSatisfy { $0?.contains("lost") != true })
+        #expect(rig.statuses.last == .some(nil))
+    }
+
+    @Test func speechLostAfterFiveMinutesIsReported() throws {
+        let rig = Rig(Speech([words(8)], pause: 0))
+        limit(rig, until: 400)
+        try rig.play(until: 295)
+        #expect(rig.finals.isEmpty)
+        #expect(rig.statuses.last??.contains("lost") == false)
+        try rig.play(until: 320)
+        #expect(rig.statuses.last??.contains("limit") == true)
+        #expect(rig.statuses.last??.contains("Some speech was lost") == true)
+        try rig.play(until: 480)
+        #expect(rig.statuses.last == .some(nil))
+    }
+
     @Test func aBusyHourMakesRequestsLonger() throws {
         let sentences = stride(from: 0, to: 120, by: 4).map { Array(words(120)[$0..<$0 + 4]) }
         var policy = RollingRecognition.Policy()
