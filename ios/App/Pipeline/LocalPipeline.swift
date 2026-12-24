@@ -16,8 +16,8 @@ struct LocalPipeline: SpeechToSpeech {
     var outputLatency: @Sendable () async -> TimeInterval = { 0 }
 
     var details: [String: String] {
-        ["backend": "local-pipeline", "stt": speechToText.name, "translator": translator.name,
-         "tts": textToSpeech.name]
+        ["backend": "local-pipeline", "stt": speechToText.name, "stt_mode": speechToText.mode.rawValue,
+         "translator": translator.name, "tts": textToSpeech.name]
     }
 
     func run(audio: AsyncStream<AudioChunk>, from source: Language, to target: Language)
@@ -42,11 +42,11 @@ struct LocalPipeline: SpeechToSpeech {
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask {
                 defer { hear.finish() }
-                for try await transcript in speechToText.transcripts(from: audio, language: source) {
-                    if transcript.isFinal {
-                        hear.yield((transcript, uptime()))
-                    } else {
-                        emit(.partial(transcript.text))
+                for try await event in speechToText.events(from: audio, language: source) {
+                    switch event {
+                    case .transcript(let transcript) where transcript.isFinal: hear.yield((transcript, uptime()))
+                    case .transcript(let transcript): emit(.partial(transcript.text))
+                    case .status(let text): emit(.recognitionStatus(text))
                     }
                 }
             }
@@ -57,7 +57,8 @@ struct LocalPipeline: SpeechToSpeech {
                     id += 1
                     emit(.heard(id: id, text: transcript.text))
                     let timing = UtteranceTiming(source: source, target: target, speechStart: transcript.speechStart,
-                                                 speechEnd: transcript.speechEnd, sttFinal: time)
+                                                 speechEnd: transcript.speechEnd, sttFinal: time,
+                                                 sttRolls: transcript.rolls)
                     await translate(transcript.text, id, timing, enqueue, emit)
                 }
             }

@@ -41,6 +41,8 @@ final class AppModel {
     private(set) var lines: [Line] = []
     private(set) var partial = ""
     private(set) var notice: String?
+    /// Why recognition is waiting. It goes away by itself.
+    private(set) var recognitionStatus: String?
     private(set) var lastLatency: Double?
     private(set) var account: String?
     private(set) var isSigningIn = false
@@ -56,6 +58,8 @@ final class AppModel {
 
     var source: Language { isReversed ? pair.second : pair.first }
     var target: Language { isReversed ? pair.first : pair.second }
+    /// The other person's voice leaves the iPhone while this is true.
+    var isRecognizedOnline: Bool { models.mode(for: source) == .server }
     var isActive: Bool { state != .stopped }
 
     private let auth: ChatGPTAuth
@@ -125,6 +129,7 @@ final class AppModel {
         microphone.stop()
         gate.setSpeaking(false)
         partial = ""
+        recognitionStatus = nil
     }
 
     private func converse() async {
@@ -168,7 +173,7 @@ final class AppModel {
         try Task.checkCancellation()
         await models.check(source)
         try Task.checkCancellation()
-        guard models.status[source] == .installed else {
+        guard let recognition = models.mode(for: source) else {
             throw SpeechModelProblem(source, models.status[source] == .unsupported ? .unsupported : .notInstalled)
         }
         let translator: any Translator = translatorChoice == .apple ? AppleTranslator()
@@ -183,7 +188,7 @@ final class AppModel {
         gate.setPhoneSpeaker(route.outputIsPhoneSpeaker)
         await voice.prepare(target)
         try Task.checkCancellation()
-        let pipeline = LocalPipeline(speechToText: AppleSpeechToText(), translator: translator, textToSpeech: voice,
+        let pipeline = LocalPipeline(speechToText: recognition.appleRecognizer(), translator: translator, textToSpeech: voice,
                                      outputLatency: { [route] in await route.outputLatency })
         let audio = try microphone.start(gate: gate)
         if Task.isCancelled {
@@ -223,6 +228,8 @@ final class AppModel {
             gate.setSpeaking(speaking)
         case .notice(let text):
             notice = text
+        case .recognitionStatus(let text):
+            recognitionStatus = text
         case .finished(let id, let timing):
             if let latency = timing.milliseconds(.endToEnd) { lastLatency = latency }
             var run = run

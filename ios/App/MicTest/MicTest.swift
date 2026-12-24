@@ -3,7 +3,8 @@ import NaturalLanguage
 import Observation
 
 /// Records the same passage through three mic positions. Each take reports what the mic delivered
-/// and, separately, what recognition made of it. Everything stays in the app's Documents folder until the user shares it.
+/// and, separately, what recognition made of it. Recordings stay in the app's
+/// Documents folder until the user shares them; a language recognized online also goes to Apple.
 @MainActor
 @Observable
 final class MicTest {
@@ -56,6 +57,12 @@ final class MicTest {
         case failed
     }
 
+    struct Heard: Sendable {
+        var text: String
+        var confidence: Double?
+        var mode = RecognitionMode.onDevice
+    }
+
     struct Result: Codable, Identifiable, Equatable, Sendable {
         let position: Position
         let input: String
@@ -70,6 +77,7 @@ final class MicTest {
         /// The whole take stayed near silence, so its transcript says nothing about the mic.
         let isSilent: Bool
         var recognizer = Recognizer.ready
+        var mode: RecognitionMode?
         var words = 0
         var confidence: Double?
         var transcript = ""
@@ -77,7 +85,7 @@ final class MicTest {
         var id: Position { position }
 
         enum CodingKeys: String, CodingKey {
-            case position, input, language, seconds, channels, recognizer, words, confidence, transcript, error
+            case position, input, language, seconds, channels, recognizer, mode, words, confidence, transcript, error
             case inputType = "input_type"
             case peakDBFS = "peak_dbfs"
             case isSilent = "silent"
@@ -115,11 +123,11 @@ final class MicTest {
     private var task: Task<Void, Never>?
 
     private let hasPermission: @Sendable () async -> Bool
-    private let recognize: @Sendable (AudioChunk, Language) async throws -> (String, Double?)
+    private let recognize: @Sendable (AudioChunk, Language) async throws -> Heard
 
     init(route: AudioRoute, microphone: MicCapture = MicCapture(), countdown: Double = 3,
          hasPermission: @escaping @Sendable () async -> Bool = { await AVAudioApplication.requestRecordPermission() },
-         recognize: @escaping @Sendable (AudioChunk, Language) async throws -> (String, Double?) = MicTest.recognize) {
+         recognize: @escaping @Sendable (AudioChunk, Language) async throws -> Heard = MicTest.recognize) {
         self.route = route
         self.microphone = microphone
         self.countdown = countdown
@@ -185,10 +193,11 @@ final class MicTest {
                             sampleRate: live.sampleRate, channels: live.channels, levelDBFS: Double(level.rms), peakDBFS: Double(level.peak),
                             isSilent: level.isNearSilence)
         do {
-            let (text, confidence) = try await recognize(recording, language)
-            result.transcript = text
-            result.confidence = confidence
-            result.words = Self.wordCount(text, language: language)
+            let heard = try await recognize(recording, language)
+            result.transcript = heard.text
+            result.confidence = heard.confidence
+            result.mode = heard.mode
+            result.words = Self.wordCount(heard.text, language: language)
         } catch {
             let problem = SpeechModelProblem(error, language)
             result.recognizer = switch problem?.kind {
@@ -282,7 +291,8 @@ final class MicTest {
         try output.write(from: buffer)
     }
 
-    nonisolated static func recognize(_ recording: AudioChunk, _ language: Language) async throws -> (String, Double?) {
+    nonisolated static func recognize(_ recording: AudioChunk, _ language: Language) async throws -> Heard {
+        let mode = try await RecognitionSupport.apple.mode(for: language)
         let size = Int(recording.sampleRate / 10)
         let began = uptime()
         let audio = AsyncStream<AudioChunk> { stream in
@@ -294,12 +304,13 @@ final class MicTest {
             stream.finish()
         }
         var finals: [Transcript] = []
-        for try await transcript in AppleSpeechToText().transcripts(from: audio, language: language) where transcript.isFinal {
-            finals.append(transcript)
+        for try await event in mode.appleRecognizer(retries: false).events(from: audio, language: language) {
+            if case .transcript(let transcript) = event, transcript.isFinal { finals.append(transcript) }
         }
         let confidences = finals.compactMap(\.confidence)
-        return (finals.map(\.text).joined(separator: " "),
-                confidences.isEmpty ? nil : confidences.reduce(0, +) / Double(confidences.count))
+        return Heard(text: finals.map(\.text).joined(separator: " "),
+                     confidence: confidences.isEmpty ? nil : confidences.reduce(0, +) / Double(confidences.count),
+                     mode: mode)
     }
 
     /// Thai has no spaces between words, so this uses Apple's word splitter.
@@ -321,7 +332,7 @@ extension MicTest.Result {
         let level = "\(Int(levelDBFS.rounded())) dBFS"
         let mic = isSilent ? "Mic nearly silent (\(level))" : "Mic OK (\(level))"
         let recognition = switch recognizer {
-        case .ready: "recognizer \(language.name)"
+        case .ready: "recognizer \(language.name)\(mode == .server ? ", online (Apple)" : "")"
         case .notInstalled, .unsupported, .failed: "recognizer \(language.name) \(recognizer.rawValue)"
         }
         return "\(mic), \(words) word\(words == 1 ? "" : "s") \u{2014} \(recognition)"

@@ -238,7 +238,7 @@ struct MicTestRouteTests {
     func aTakeNearSilenceIsFlagged(amplitude: Float, silent: Bool) async throws {
         let input = FakeInput(format(8_000))
         let test = MicTest(route: AudioRoute(session: FakeSession([phone, glasses])), microphone: MicCapture { input },
-                           countdown: 0, hasPermission: { true }) { _, _ in ("", nil) }
+                           countdown: 0, hasPermission: { true }) { _, _ in .init(text: "") }
         test.record(.glasses)
         while input.block == nil { try await Task.sleep(for: .milliseconds(5)) }
         for _ in 0..<11 { input.send(seconds: 1, amplitude: amplitude) }
@@ -314,7 +314,7 @@ struct MicTestRouteTests {
 struct RecognizerReadinessTests {
     private func result(_ language: Language, amplitude: Float = 0.18,
                         _ recognize: @escaping @Sendable () throws -> String) async throws -> MicTest.Result {
-        let test = MicTest(route: AudioRoute(session: FakeSession([phone])), recognize: { _, _ in (try recognize(), nil) })
+        let test = MicTest(route: AudioRoute(session: FakeSession([phone])), recognize: { _, _ in .init(text: try recognize()) })
         let recording = AudioChunk(samples: (0..<160_000).map { $0 % 2 == 0 ? amplitude : -amplitude },
                                    sampleRate: 16_000, endTime: 0)
         try await test.evaluate(recording, .glasses, .init(input: "Meta RB Display 00D9", type: "BluetoothHFP",
@@ -352,10 +352,23 @@ struct RecognizerReadinessTests {
         #expect(nothing.recognizer == .ready)
     }
 
+    @Test func onlineRecognitionIsNamed() async throws {
+        let test = MicTest(route: AudioRoute(session: FakeSession([phone])), recognize: { _, _ in
+            .init(text: "สวัสดีครับ", confidence: 0.9, mode: .server)
+        })
+        let recording = AudioChunk(samples: [Float](repeating: 0.1, count: 160_000), sampleRate: 16_000, endTime: 0)
+        try await test.evaluate(recording, .table, .init(input: "iPhone", type: "MicrophoneBuiltIn", sampleRate: 48_000,
+                                                         channels: 1, level: SoundLevel(recording.samples)), .thai)
+        if let folder = test.folder { try FileManager.default.removeItem(at: folder) }
+        let result = try #require(test.results[.table])
+        #expect(result.mode == .server)
+        #expect(result.headline.hasSuffix("recognizer Thai, online (Apple)"))
+    }
+
     @Test func recordsWithThePickedLanguage() async throws {
         let input = FakeInput(format(16_000))
         let test = MicTest(route: AudioRoute(session: FakeSession([phone, glasses])), microphone: MicCapture { input },
-                           countdown: 0, hasPermission: { true }) { _, language in (language.rawValue, nil) }
+                           countdown: 0, hasPermission: { true }) { _, language in .init(text: language.rawValue) }
         #expect(test.language == .thai)
         test.language = .english
         test.record(.glasses)

@@ -31,7 +31,7 @@ struct SpeechModelProblem: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch kind {
         case .notInstalled: "The \(language.name) speech model is not installed. \(Self.steps(language))"
-        case .unsupported: "This iPhone cannot recognize \(language.name) on device."
+        case .unsupported: "This iPhone cannot recognize \(language.name), on device or online."
         }
     }
 

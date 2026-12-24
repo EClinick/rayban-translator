@@ -27,9 +27,9 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Listens to the conversation so it can be translated. Audio stays on this iPhone.</string>
+	<string>Listens to the conversation so it can be translated. Audio in a language this iPhone cannot recognize itself, such as Thai, is sent to Apple.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Turns speech into text on this iPhone so it can be translated.</string>
+	<string>Turns speech into text so it can be translated. For a language this iPhone cannot recognize itself, such as Thai, the audio is sent to Apple's servers.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

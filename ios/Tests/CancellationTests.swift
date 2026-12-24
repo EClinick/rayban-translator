@@ -44,7 +44,7 @@ struct CancellationTests {
         let test = MicTest(route: AudioRoute(), recognize: { recording, _ in
             // Recognition that finishes normally although it was cancelled.
             if recording.samples[0] > 0.5 { withUnsafeCurrentTask { $0?.cancel() } }
-            return (recording.samples[0] > 0.5 ? "cancelled" : "kept", nil)
+            return .init(text: recording.samples[0] > 0.5 ? "cancelled" : "kept")
         })
         func take(_ level: Float) -> Task<Void, any Error> {
             let recording = AudioChunk(samples: [Float](repeating: level, count: 16_000), sampleRate: 16_000, endTime: 0)

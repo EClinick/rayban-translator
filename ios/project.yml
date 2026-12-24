@@ -42,8 +42,8 @@ targets:
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         ITSAppUsesNonExemptEncryption: false
-        NSMicrophoneUsageDescription: Listens to the conversation so it can be translated. Audio stays on this iPhone.
-        NSSpeechRecognitionUsageDescription: Turns speech into text on this iPhone so it can be translated.
+        NSMicrophoneUsageDescription: Listens to the conversation so it can be translated. Audio in a language this iPhone cannot recognize itself, such as Thai, is sent to Apple.
+        NSSpeechRecognitionUsageDescription: Turns speech into text so it can be translated. For a language this iPhone cannot recognize itself, such as Thai, the audio is sent to Apple's servers.
   RayBanTranslatorTests:
     type: bundle.unit-test
     platform: iOS

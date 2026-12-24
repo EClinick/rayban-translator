@@ -17,9 +17,12 @@ struct MicTestView: View {
             } header: {
                 Text("Read this aloud each time")
             } footer: {
-                Text("Ask your partner before you record. The recordings stay on this iPhone unless you share them.")
+                Text("Ask your partner before you record. The recordings stay on this iPhone unless you share them."
+                     + (model.models.mode(for: test.language) == .server
+                        ? " \(test.language.name) speech is processed by Apple, so that audio is also sent there." : ""))
             }
-            if let status = model.models.status[test.language], status != .installed, status != .checking {
+            if let status = model.models.status[test.language], model.models.mode(for: test.language) == nil,
+               status != .checking {
                 Section {
                     SpeechModelRow(language: test.language)
                 } footer: {

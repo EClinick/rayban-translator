@@ -1,10 +1,11 @@
 @preconcurrency import AVFoundation
 import Speech
 
-/// Apple's on-device recognition. English and Spanish use `SpeechTranscriber` where the iPhone has
-/// it. Thai, which it lacks, uses `DictationTranscriber`.
+/// Apple's on-device recognition: `SpeechTranscriber` where the iPhone has it for the language, or
+/// else `DictationTranscriber`. The languages differ between iPhones and the simulator.
 struct AppleSpeechToText: SpeechToText {
     let name = "apple-speech"
+    let mode = RecognitionMode.onDevice
 
     enum Engine: Sendable {
         case speech(SpeechTranscriber)
@@ -42,22 +43,29 @@ struct AppleSpeechToText: SpeechToText {
         return nil
     }
 
-    /// Nil if recognition can start. The locale lists are not enough: iOS can list a language as
-    /// installed while this app's configuration of it still needs a download.
-    static func problem(for language: Language) async -> SpeechModelProblem? {
-        guard let engine = await engine(for: language) else { return SpeechModelProblem(language, .unsupported) }
+    /// The locale lists are not enough: iOS can list a language as installed while this app's
+    /// configuration of it still needs a download.
+    static func support(_ language: Language) async -> RecognitionSupport.OnDevice {
+        #if DEBUG
+        // The simulator lists languages that iPhones lack. `-noOnDeviceSpeech th` makes it act like one.
+        if UserDefaults.standard.string(forKey: "noOnDeviceSpeech") == language.rawValue { return .unsupported }
+        #endif
+        guard let engine = await engine(for: language) else {
+            let speech = await SpeechTranscriber.supportedLocales, dictation = await DictationTranscriber.supportedLocales
+            return speech.isEmpty && dictation.isEmpty ? .unknown : .unsupported
+        }
         return switch await AssetInventory.status(forModules: [engine.module]) {
-        case .installed: nil
-        case .unsupported: SpeechModelProblem(language, .unsupported)
-        default: SpeechModelProblem(language, .notInstalled)
+        case .installed: .installed
+        case .unsupported: .unsupported
+        default: .needsDownload
         }
     }
 
-    func transcripts(from audio: AsyncStream<AudioChunk>, language: Language) -> AsyncThrowingStream<Transcript, any Error> {
+    func events(from audio: AsyncStream<AudioChunk>, language: Language) -> AsyncThrowingStream<RecognitionEvent, any Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    try await Self.recognize(audio, language) { continuation.yield($0) }
+                    try await Self.recognize(audio, language) { continuation.yield(.transcript($0)) }
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: SpeechModelProblem(error, language) ?? error)
@@ -69,8 +77,8 @@ struct AppleSpeechToText: SpeechToText {
 
     private static func recognize(_ audio: AsyncStream<AudioChunk>, _ language: Language,
                                   yield: @escaping @Sendable (Transcript) -> Void) async throws {
-        if let problem = await problem(for: language) { throw problem }
         guard let engine = await engine(for: language) else { throw SpeechModelProblem(language, .unsupported) }
+        guard await support(language) == .installed else { throw SpeechModelProblem(language, .notInstalled) }
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [engine.module]) else {
             throw SpeechModelProblem(language, .notInstalled)
         }

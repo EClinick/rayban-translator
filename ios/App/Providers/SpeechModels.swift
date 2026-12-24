@@ -1,7 +1,8 @@
 import Observation
 import Speech
 
-/// Downloads Apple's on-device speech models. iOS stores them and shares them between apps.
+/// Where each language is recognized, and the download of Apple's on-device speech models. iOS stores
+/// them and shares them between apps.
 @MainActor
 @Observable
 final class SpeechModels {
@@ -11,24 +12,37 @@ final class SpeechModels {
         case needsDownload
         case downloading(Double)
         case installed
+        /// Not possible on this iPhone, so Apple's servers do it. Nothing to download.
+        case online
         case failed(String)
     }
 
     private(set) var status: [Language: Status] = [:]
     private(set) var engine: [Language: String] = [:]
     private var broken: Set<Language> = []
+    private let support: RecognitionSupport
+
+    init(support: RecognitionSupport = .apple) { self.support = support }
+
+    /// Nil until recognition can start.
+    func mode(for language: Language) -> RecognitionMode? {
+        switch status[language] {
+        case .installed: .onDevice
+        case .online: .server
+        default: nil
+        }
+    }
 
     func check(_ language: Language) async {
         if case .downloading = status[language] { return }
-        guard let engine = await AppleSpeechToText.engine(for: language) else {
-            status[language] = .unsupported
-            return
-        }
-        self.engine[language] = engine.label
-        switch await AppleSpeechToText.problem(for: language)?.kind {
-        case nil: status[language] = broken.contains(language) ? .needsDownload : .installed
-        case .unsupported: status[language] = .unsupported
-        case .notInstalled: status[language] = .needsDownload
+        engine[language] = await AppleSpeechToText.engine(for: language)?.label
+        do {
+            switch try await support.mode(for: language) {
+            case .server: status[language] = .online
+            case .onDevice: status[language] = broken.contains(language) ? .needsDownload : .installed
+            }
+        } catch {
+            status[language] = error.kind == .notInstalled ? .needsDownload : .unsupported
         }
     }
 

@@ -45,8 +45,12 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Speech recognition, on this iPhone") {
+                Section {
                     ForEach(Language.allCases) { SpeechModelRow(language: $0) }
+                } header: {
+                    Text("Speech recognition")
+                } footer: {
+                    Text("Languages with a speech model are recognized on this iPhone. For the ones marked Online (Apple), the audio goes to Apple's servers.")
                 }
 
                 Section {

@@ -22,19 +22,20 @@ enum Demo {
 
 struct ScriptedSpeech: SpeechToText {
     let name = "scripted"
+    let mode = RecognitionMode.onDevice
     let lines: [String]
     var pause = Duration.seconds(3)
 
-    func transcripts(from audio: AsyncStream<AudioChunk>, language: Language) -> AsyncThrowingStream<Transcript, any Error> {
+    func events(from audio: AsyncStream<AudioChunk>, language: Language) -> AsyncThrowingStream<RecognitionEvent, any Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 for line in lines {
                     for end in stride(from: 6, to: line.count, by: 6) {
-                        continuation.yield(Transcript(text: String(line.prefix(end)), isFinal: false))
+                        continuation.yield(.transcript(Transcript(text: String(line.prefix(end)), isFinal: false)))
                         try await Task.sleep(for: pause / 20)
                     }
                     let now = uptime()
-                    continuation.yield(Transcript(text: line, isFinal: true, speechStart: now - 2, speechEnd: now - 0.5))
+                    continuation.yield(.transcript(Transcript(text: line, isFinal: true, speechStart: now - 2, speechEnd: now - 0.5)))
                     try await Task.sleep(for: pause)
                 }
                 for await _ in audio {}

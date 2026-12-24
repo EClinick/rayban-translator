@@ -88,6 +88,10 @@ private struct StatusCard: View {
                 .accessibilityLabel("Microphone: \(model.route.input)")
             Label(model.route.output, systemImage: model.route.outputIsBluetooth ? "eyeglasses" : "speaker.wave.2")
                 .accessibilityLabel("Speaker: \(model.route.output)")
+            if model.isRecognizedOnline {
+                Label("\(model.source.name) speech is processed by Apple", systemImage: "icloud")
+                    .foregroundStyle(.secondary)
+            }
             Divider()
             HStack {
                 Label(engine, systemImage: "character.bubble").lineLimit(1)
@@ -135,7 +139,15 @@ private struct SetupCard: View {
                 .padding(12)
                 .background(.orange.opacity(0.15), in: .rect(cornerRadius: 14))
             }
-            if let status = model.models.status[model.source], status != .installed, status != .checking {
+            if let status = model.recognitionStatus {
+                Label(status, systemImage: "wifi.exclamationmark")
+                    .font(.footnote)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.orange.opacity(0.15), in: .rect(cornerRadius: 14))
+            }
+            if let status = model.models.status[model.source], model.models.mode(for: model.source) == nil,
+               status != .checking {
                 SpeechModelRow(language: model.source)
                     .font(.subheadline)
                     .padding(12)
@@ -152,13 +164,14 @@ struct SpeechModelRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(language.name) speech model")
+                Text(isOnline ? "\(language.name) speech" : "\(language.name) speech model")
                 if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer()
             switch model.models.status[language] ?? .checking {
             case .checking: ProgressView()
             case .unsupported: Text("Not available").foregroundStyle(.secondary)
+            case .online: Text("Online (Apple)").foregroundStyle(.secondary)
             case .downloading(let done): ProgressView(value: done).frame(width: 90)
             case .installed: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("Installed")
             case .needsDownload, .failed:
@@ -167,10 +180,13 @@ struct SpeechModelRow: View {
         }
     }
 
+    private var isOnline: Bool { model.models.status[language] == .online }
+
     private var detail: String? {
         switch model.models.status[language] {
         case .failed(let message): message
-        case .unsupported: "This iPhone cannot recognize \(language.name) on device."
+        case .unsupported: SpeechModelProblem(language, .unsupported).localizedDescription
+        case .online: "This iPhone cannot recognize it, so the audio goes to Apple. Needs internet."
         default: model.models.engine[language]
         }
     }

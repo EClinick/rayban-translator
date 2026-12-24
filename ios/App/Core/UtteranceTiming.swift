@@ -55,6 +55,8 @@ struct UtteranceTiming: Sendable, Equatable {
     var ttsFirstAudio: TimeInterval?
     /// First audio plus the output delay iOS reports, which for Bluetooth is an estimate.
     var audioOut: TimeInterval?
+    /// Requests that server recognition had finished since the start. Nil on device.
+    var sttRolls: Int?
     var usage: TokenUsage?
     var translator: String?
     var error: String?
@@ -84,6 +86,7 @@ struct LatencyRecord: Codable, Sendable {
     var translationSkipped = false
     var events: [String: Double]
     var stages: [String: Double]
+    var sttRolls: Int?
     var usage: TokenUsage?
     var error: String?
     /// Only present when the user turned transcript logging on.
@@ -95,6 +98,7 @@ struct LatencyRecord: Codable, Sendable {
         case translationSkipped = "translation_skipped"
         case events = "events_ms"
         case stages = "stages_ms"
+        case sttRolls = "stt_rolls"
     }
 
     init(_ timing: UtteranceTiming, run: [String: String], text: [String: String]? = nil, at date: Date = .now) {
@@ -113,6 +117,7 @@ struct LatencyRecord: Codable, Sendable {
         stages = Dictionary(uniqueKeysWithValues: LatencyStage.allCases.compactMap { stage in
             timing.milliseconds(stage).map { (stage.rawValue, $0) }
         })
+        sttRolls = timing.sttRolls
         usage = timing.usage
         error = timing.error
         self.text = text

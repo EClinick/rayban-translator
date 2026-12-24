@@ -15,12 +15,22 @@ struct Transcript: Sendable, Equatable {
     var speechStart: TimeInterval?
     var speechEnd: TimeInterval?
     var confidence: Double?
+    /// How many times recognition had moved on to a new request by then. Nil if it has no requests.
+    var rolls: Int?
+}
+
+enum RecognitionEvent: Sendable, Equatable {
+    case transcript(Transcript)
+    /// Why nothing is recognized right now, or nil once it works again.
+    case status(String?)
 }
 
 /// Streaming recognition of one language. Finals are sentences or clauses ready to translate.
+/// A service that recovers from a problem by itself reports a status; an error ends the conversation.
 protocol SpeechToText: Sendable {
     var name: String { get }
-    func transcripts(from audio: AsyncStream<AudioChunk>, language: Language) -> AsyncThrowingStream<Transcript, any Error>
+    var mode: RecognitionMode { get }
+    func events(from audio: AsyncStream<AudioChunk>, language: Language) -> AsyncThrowingStream<RecognitionEvent, any Error>
 }
 
 enum TranslationEvent: Sendable, Equatable {
@@ -59,6 +69,8 @@ enum ConversationEvent: Sendable {
     case translated(id: Int, text: String)
     case speaking(Bool)
     case notice(String)
+    /// Why recognition is waiting, or nil once it works again.
+    case recognitionStatus(String?)
     case finished(id: Int, timing: UtteranceTiming)
 }
 
