@@ -1,0 +1,2 @@
+// Copy to Local.xcconfig and edit. Git ignores the copy.
+APP_BUNDLE_ID = com.yourname.raybantranslator
