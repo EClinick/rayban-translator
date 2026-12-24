@@ -64,7 +64,7 @@ final class AppModel {
     private let microphone = MicCapture()
     private let gate = EchoGate()
     private let defaults = UserDefaults.standard
-    private var conversation: Task<Void, Never>?
+    private(set) var conversation: Task<Void, Never>?
     private var signIn: WebSignIn?
     /// Line IDs keep growing across restarts, while each pipeline counts from 1.
     private var lineOffset = 0
@@ -130,6 +130,7 @@ final class AppModel {
     private func converse() async {
         do {
             let (pipeline, audio) = try await prepare()
+            try Task.checkCancellation()
             state = .running
             var run = pipeline.details
             run["kind"] = "iphone"
@@ -147,7 +148,9 @@ final class AppModel {
         }
     }
 
+    /// Checks for cancellation after every wait, so that a stopped start never turns audio on.
     private func prepare() async throws -> (any SpeechToSpeech, AsyncStream<AudioChunk>) {
+        try Task.checkCancellation()
         #if DEBUG
         if let demo = Demo.pipeline(voice) {
             try route.activate(.phoneMic, preferPhoneSpeaker: prefersPhoneSpeaker)
@@ -157,10 +160,13 @@ final class AppModel {
         guard await AVAudioApplication.requestRecordPermission() else {
             throw SetupError("Microphone access is off. Turn it on in Settings > Apps > Live Translator.")
         }
+        try Task.checkCancellation()
         guard await Self.requestSpeechPermission() else {
             throw SetupError("Speech recognition is off. Turn it on in Settings > Apps > Live Translator.")
         }
+        try Task.checkCancellation()
         await models.check(source)
+        try Task.checkCancellation()
         guard models.status[source] == .installed else {
             throw SetupError(models.status[source] == .unsupported
                 ? "This iPhone cannot recognize \(source.name) on device."
@@ -169,6 +175,7 @@ final class AppModel {
         let translator: any Translator = translatorChoice == .apple ? AppleTranslator()
             : FallbackTranslator(chatGPT, backup: AppleTranslator())
         try await translator.prepare(from: source, to: target)
+        try Task.checkCancellation()
         modelDescription = await chatGPT.modelDescription
         try Task.checkCancellation()
 
@@ -178,7 +185,13 @@ final class AppModel {
         try Task.checkCancellation()
         let pipeline = LocalPipeline(speechToText: AppleSpeechToText(), translator: translator, textToSpeech: voice,
                                      outputLatency: { [route] in await route.outputLatency })
-        return (pipeline, try microphone.start(gate: gate))
+        let audio = try microphone.start(gate: gate)
+        if Task.isCancelled {
+            endAudio()
+            route.deactivate()
+            throw CancellationError()
+        }
+        return (pipeline, audio)
     }
 
     struct SetupError: Error, LocalizedError {

@@ -4,7 +4,7 @@ import Foundation
 /// A scripted conversation for trying the interface in the simulator, where recognition does not run.
 /// Launch with the argument `-demo`. Recognition and translation are scripted; the voice is real.
 enum Demo {
-    static let isOn = ProcessInfo.processInfo.arguments.contains("-demo")
+    @TaskLocal static var isOn = ProcessInfo.processInfo.arguments.contains("-demo")
 
     static func pipeline(_ voice: any TextToSpeech) -> (any SpeechToSpeech)? {
         guard isOn else { return nil }
