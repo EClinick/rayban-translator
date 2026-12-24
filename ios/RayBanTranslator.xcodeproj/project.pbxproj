@@ -31,6 +31,7 @@
 		A13F2A6AFE4897EA1E954A05 /* FallbackTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52753BE6C806AF4F3D7BB4F9 /* FallbackTranslator.swift */; };
 		A1F67DFF15C20FC9C097C7A4 /* ChatGPTTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F4186BD284026E4D9E82E5A /* ChatGPTTranslator.swift */; };
 		A6BC7EBFE0BD7563B1FC2E36 /* AppleTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3880F1D87510683925ACCC01 /* AppleTranslator.swift */; };
+		A7F94AD56C8340C075E12BB6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 07E563E7FF5151B762D875FD /* Assets.xcassets */; };
 		A859122EB0AEB4EBDD896BE1 /* LatencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438D1B1F91F1216949ADE09A /* LatencyTests.swift */; };
 		AF9A800AE4F0B27944DAC208 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E24663FB1E5148A3763F57 /* Language.swift */; };
 		B09411C1A60CEE30B05539DD /* LatencyLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = E512232E141AD21856111D75 /* LatencyLog.swift */; };
@@ -44,6 +45,7 @@
 		CD4023A4CEA16264C112B589 /* RayBanTranslatorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A56353F78E319133ED54824F /* RayBanTranslatorApp.swift */; };
 		CD77292AFDC16F1837446014 /* IDToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B3F7F6A1831497300312E5 /* IDToken.swift */; };
 		D42BB84EDA002B57E4F2856C /* WebSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 532D1066395246CEA07CD536 /* WebSignIn.swift */; };
+		F0B0B29CE7A35B6A6E6A876B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = EE2D79DC59CD08A10B23163A /* PrivacyInfo.xcprivacy */; };
 		F34F91D6D682025CBE70ED76 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F97AC0DE4F857B434160A30 /* SettingsView.swift */; };
 /* End PBXBuildFile section */
 
@@ -60,6 +62,7 @@
 /* Begin PBXFileReference section */
 		031CBFE8C8DCB6C946DAB50F /* MicTestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicTestView.swift; sourceTree = "<group>"; };
 		060EB121266F4B1F02E30E2C /* ConversationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationView.swift; sourceTree = "<group>"; };
+		07E563E7FF5151B762D875FD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		0D41CA69C13CC1CA1332D8F2 /* PipelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipelineTests.swift; sourceTree = "<group>"; };
 		0D9ED162D80397F3D38E92D7 /* PauseDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PauseDetector.swift; sourceTree = "<group>"; };
 		0F8299802D6A91DC41BC62E6 /* AudioRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRoute.swift; sourceTree = "<group>"; };
@@ -97,6 +100,7 @@
 		E512232E141AD21856111D75 /* LatencyLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LatencyLog.swift; sourceTree = "<group>"; };
 		E843FA5CA8BE8524E2DFDD88 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		E8B4CE7542E78E6BCB89B84B /* MicTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicTest.swift; sourceTree = "<group>"; };
+		EE2D79DC59CD08A10B23163A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		EE9B61B508083DBF6BA8F54E /* ResponsesStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResponsesStream.swift; sourceTree = "<group>"; };
 		EF9E0864EB88FAA3F227D398 /* LatencyStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LatencyStats.swift; sourceTree = "<group>"; };
 		F1369F3E10C6F620D9535078 /* UtteranceAssembler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UtteranceAssembler.swift; sourceTree = "<group>"; };
@@ -120,8 +124,10 @@
 			isa = PBXGroup;
 			children = (
 				D7BDE183F6A20EB978F8A917 /* AppModel.swift */,
+				07E563E7FF5151B762D875FD /* Assets.xcassets */,
 				F6CF1FB3431531752900C7AA /* Demo.swift */,
 				7725D783207D221B21216DFE /* Info.plist */,
+				EE2D79DC59CD08A10B23163A /* PrivacyInfo.xcprivacy */,
 				A56353F78E319133ED54824F /* RayBanTranslatorApp.swift */,
 				E95558D904362A27693D3AD4 /* Audio */,
 				6D2984224C34C16936B6F443 /* Auth */,
@@ -251,6 +257,7 @@
 			buildConfigurationList = 496191D115A32B264674E32F /* Build configuration list for PBXNativeTarget "RayBanTranslator" */;
 			buildPhases = (
 				AD647A40DDC094682A16248D /* Sources */,
+				2089F386F01F93F9008C437B /* Resources */,
 			);
 			buildRules = (
 			);
@@ -319,6 +326,18 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2089F386F01F93F9008C437B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A7F94AD56C8340C075E12BB6 /* Assets.xcassets in Resources */,
+				F0B0B29CE7A35B6A6E6A876B /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		0DCBB0E673EC7277C988582B /* Sources */ = {
@@ -440,7 +459,6 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -507,7 +525,6 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -542,7 +559,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -560,7 +577,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};

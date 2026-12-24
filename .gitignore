@@ -25,6 +25,7 @@ auth.json
 *tokens.json
 credentials*.json
 *.pem
+*.p8
 *.key
 
 # iOS
