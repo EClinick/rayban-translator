@@ -95,7 +95,11 @@ final class MicTest {
         }
     }
 
-    func cancel() { task?.cancel() }
+    func cancel() {
+        guard let task else { return }
+        task.cancel()
+        microphone.stop()
+    }
 
     func startOver() {
         cancel()
