@@ -508,7 +508,7 @@ struct RecognitionModeTests {
             SpeechModels.downloadProblem(NSError(domain: SFSpeechError.errorDomain, code: code.rawValue), .korean)
         }
         let full = problem(.tooManyAssetLocalesAllocated)
-        for part in ["speech-model limit was reached", "Korean", "Online (Apple)", "iOS Settings"] { #expect(full.contains(part)) }
+        for part in ["limit on downloaded speech languages", "Korean can't be downloaded", "still work"] { #expect(full.contains(part)) }
         #expect(!problem(.noModel).contains("limit"))
     }
 }

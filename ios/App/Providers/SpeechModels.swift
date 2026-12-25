@@ -87,7 +87,7 @@ final class SpeechModels {
               code.code == SFSpeechError.Code.tooManyAssetLocalesAllocated.rawValue else {
             return "\(error.localizedDescription) \(SpeechModelProblem.steps(language))"
         }
-        return "This device's speech-model limit was reached, so \(language.name) was not downloaded. Use a language "
-            + "marked Online (Apple), which needs no model, or remove a language in iOS Settings to free a slot."
+        return "This iPhone's limit on downloaded speech languages for this app has been reached, so \(language.name) "
+            + "can't be downloaded right now. The languages you already downloaded still work."
     }
 }
