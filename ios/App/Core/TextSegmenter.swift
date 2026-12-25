@@ -17,8 +17,6 @@ struct TextSegmenter: Sendable {
         /// Whether a full stop at the very end of the text so far counts. A streamed translation
         /// may still continue "3." with "5"; finalized recognition will not.
         var trustsTrailingStop: Bool
-        /// German writes a full stop after ordinals, as in "am 3. Mai".
-        var hasOrdinalStops = false
 
         // Thai vowel and tone marks do not count as characters, so its phrases measure shorter.
         // Chinese says about as much in one character as English in four, and Japanese in three.
@@ -28,8 +26,7 @@ struct TextSegmenter: Sendable {
             case .thai: Rules(minimum: 8, softMinimum: 60, spaceMinimum: 40, maximum: 100, trustsTrailingStop: true)
             case .chinese: Rules(minimum: 4, softMinimum: 20, maximum: 50, trustsTrailingStop: true)
             case .japanese: Rules(minimum: 5, softMinimum: 30, maximum: 70, trustsTrailingStop: true)
-            default: Rules(minimum: 8, softMinimum: 60, maximum: 160, trustsTrailingStop: true,
-                           hasOrdinalStops: language == .german)
+            default: Rules(minimum: 8, softMinimum: 60, maximum: 160, trustsTrailingStop: true)
             }
         }
 
@@ -38,8 +35,7 @@ struct TextSegmenter: Sendable {
             case .thai: Rules(minimum: 12, softMinimum: 12, spaceMinimum: 8, maximum: 50, trustsTrailingStop: false)
             case .chinese: Rules(minimum: 4, softMinimum: 6, maximum: 25, trustsTrailingStop: false)
             case .japanese: Rules(minimum: 5, softMinimum: 8, maximum: 35, trustsTrailingStop: false)
-            default: Rules(minimum: 12, softMinimum: 12, maximum: 70, trustsTrailingStop: false,
-                           hasOrdinalStops: language == .german)
+            default: Rules(minimum: 12, softMinimum: 12, maximum: 70, trustsTrailingStop: false)
             }
         }
     }
@@ -126,9 +122,7 @@ struct TextSegmenter: Sendable {
         } else if !pending[end].isWhitespace, !Self.wideStops.contains(pending[stop]) {
             return nil
         }
-        guard pending[stop] == "." else { return end }
-        if rules.hasOrdinalStops, stop > pending.startIndex, pending[pending.index(before: stop)].isNumber { return nil }
-        return isAbbreviation(before: stop) ? nil : end
+        return pending[stop] == "." && isAbbreviation(before: stop) ? nil : end
     }
 
     /// As in "3：30". At the end of the text so far, more digits may still come.

@@ -137,9 +137,11 @@ struct SegmentationTests {
         }
     }
 
-    @Test func germanOrdinalsDoNotEndSentences() {
-        #expect(split(["Wir treffen uns am 3. Mai am Bahnhof. Bis dann"], .spoken(.german))
-            == ["Wir treffen uns am 3. Mai am Bahnhof.", "Bis dann"])
+    @Test func germanSplitsAfterANumber() {
+        for rules in [TextSegmenter.Rules.spoken(.german), .recognized(.german)] {
+            #expect(split(["Wir waren dort im Jahr 2026. Es war toll."], rules)
+                == ["Wir waren dort im Jahr 2026.", "Es war toll."])
+        }
     }
 
     @Test func assemblerAddsSpacesOnlyBetweenWords() {
