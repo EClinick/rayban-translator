@@ -168,13 +168,7 @@ private struct SetupCard: View {
         }
     }
 
-    private var showsOffline: Bool {
-        guard model.needsOfflineLanguages else { return false }
-        return switch model.offline.status(model.pair) {
-        case .checking, .installed: false
-        case .unsupported, .needsDownload, .unfinished, .failed: true
-        }
-    }
+    private var showsOffline: Bool { model.needsOfflineLanguages && model.offline.needsRow(model.pair) }
 }
 
 struct SpeechModelRow: View {

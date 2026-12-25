@@ -7,7 +7,6 @@ struct OfflineTranslationRow: View {
     @Environment(\.scenePhase) private var scenePhase
     let pair: LanguagePair
     @State private var request: TranslationSession.Configuration?
-    @State private var isWaiting = false
 
     var body: some View {
         HStack {
@@ -31,31 +30,25 @@ struct OfflineTranslationRow: View {
             }
         }
         .task(id: pair) {
-            isWaiting = false
+            model.offline.requestDropped(pair)
             await model.offline.check(pair)
         }
         // The languages can also be downloaded in iOS Settings.
         .onChange(of: scenePhase) { if scenePhase == .active { Task { await model.offline.check(pair) } } }
-        .task(id: status == .unfinished) {
-            while status == .unfinished, !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(3))
-                await model.offline.check(pair)
-            }
-        }
         .translationTask(request) { session in
             // Used only here, but its type does not say so.
             nonisolated(unsafe) let session = session
             var problem: (any Error)?
             do { try await session.prepareTranslation() } catch { problem = error }
             await model.offline.requestEnded(pair, problem)
-            isWaiting = false
         }
     }
 
     private var status: OfflineLanguages.Status { model.offline.status(pair) }
+    private var isWaiting: Bool { model.offline.isRequested(pair) }
 
     private func download() {
-        isWaiting = true
+        model.offline.requestBegan(pair)
         let new = AppleTranslator.download(pair)
         if request?.source == new.source, request?.target == new.target {
             request?.invalidate()

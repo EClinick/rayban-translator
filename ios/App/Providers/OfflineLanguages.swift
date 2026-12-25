@@ -19,6 +19,8 @@ final class OfflineLanguages {
 
     private var pairs: [Set<Language>: Status] = [:]
     private var broken: Set<Set<Language>> = []
+    /// The pair Apple's download sheet is open for.
+    private var requested: Set<Language>?
     private let availability: (Language, Language) async -> LanguageAvailability.Status
 
     init(availability: @escaping (Language, Language) async -> LanguageAvailability.Status
@@ -40,6 +42,23 @@ final class OfflineLanguages {
         }
     }
 
+    func isRequested(_ pair: LanguagePair) -> Bool { requested == pair.languages }
+
+    /// Whether the main screen has to show the pair. Apple's sheet belongs to the row, so the row
+    /// stays until the sheet has closed, even if a check finds the languages before that.
+    func needsRow(_ pair: LanguagePair) -> Bool {
+        if isRequested(pair) { return true }
+        return switch status(pair) {
+        case .checking, .installed: false
+        case .unsupported, .needsDownload, .unfinished, .failed: true
+        }
+    }
+
+    func requestBegan(_ pair: LanguagePair) { requested = pair.languages }
+
+    /// For a row that appears anew, whose earlier request can no longer end.
+    func requestDropped(_ pair: LanguagePair) { if isRequested(pair) { requested = nil } }
+
     /// `prepareTranslation` also returns normally when the user closes the sheet without
     /// downloading, so only a new check tells whether the languages are there.
     func requestEnded(_ pair: LanguagePair, _ error: (any Error)?) async {
@@ -49,6 +68,7 @@ final class OfflineLanguages {
         case let error?: .failed(AppleTranslationProblem(error, pair.first, pair.second).localizedDescription)
         }
         await check(pair)
+        requestDropped(pair)
     }
 
     /// Offers the download again after a translation failed for lack of it, whatever iOS lists.

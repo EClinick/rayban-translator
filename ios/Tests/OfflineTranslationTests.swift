@@ -61,6 +61,21 @@ struct OfflineTranslationTests {
         #expect(offline.status(Self.chinese) == .installed)
     }
 
+    /// Coming back to the app checks again, which can happen while the sheet is open.
+    @MainActor @Test func theRowStaysUntilTheSheetHasClosed() async {
+        let phone = Phone()
+        let offline = OfflineLanguages { _, _ in phone.status }
+        await offline.check(Self.chinese)
+        #expect(offline.needsRow(Self.chinese) && !offline.isRequested(Self.chinese))
+        offline.requestBegan(Self.chinese)
+        phone.status = .installed
+        await offline.check(Self.chinese)
+        #expect(offline.status(Self.chinese) == .installed)
+        #expect(offline.needsRow(Self.chinese) && offline.isRequested(Self.chinese))
+        await offline.requestEnded(Self.chinese, nil)
+        #expect(!offline.needsRow(Self.chinese) && !offline.isRequested(Self.chinese))
+    }
+
     @MainActor @Test func aFailedDownloadStaysExplainedUntilItWorks() async {
         let phone = Phone()
         let offline = OfflineLanguages { _, _ in phone.status }

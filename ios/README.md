@@ -88,7 +88,7 @@ open ios/RayBanTranslator.xcodeproj
 2. **Speech recognition.** In the app, tap the gear. Under **Speech recognition**, Thai shows **Online (Apple)** and needs no download. Tap **Download** for the other languages you want to hear, on Wi-Fi, and keep the app open until the check mark appears.
    For a language marked **Online (Apple)**, also check that **Enable Dictation** is on in the iPhone's **Settings > General > Keyboard**. Apple's online recognition can refuse to work without it.
 3. **Offline translation.** In the same screen, tap **Download** next to **Offline** and your two languages. In Apple's sheet, tap **Download** again and wait until both languages are done. The app needs this for **Apple Translation (offline)**, and when ChatGPT is unavailable. Repeat it for each pair you use.
-   You can also download them in the iPhone's **Settings > Apps > Translate > Languages**. Closing Apple's sheet early does not install anything by itself: the app says **Not ready yet** until the languages are there.
+   You can also download them in the iPhone's **Settings > Apps > Translate > Languages**. Closing Apple's sheet early does not install anything by itself: the app then says **Not ready yet**, and checks again each time you come back to it.
 4. **ChatGPT.** Tap **Continue with ChatGPT**, then **Continue**, and sign in. Allow the app to use your ChatGPT plan. Nothing has to be registered first. This plan usage is shared with Codex.
 5. Tap **Done**, then **Start**. Allow the **microphone** and **speech recognition**. iOS says that speech data is sent to Apple; the app does that only for languages marked **Online (Apple)**.
 
