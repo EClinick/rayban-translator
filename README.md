@@ -1,6 +1,8 @@
 # rayban-translator
 
-Phone-free live translator for Ray-Ban Meta smart glasses. The glasses act as a Bluetooth headset for a Mac, which recognizes speech and speaks translations locally. Only the text to translate is sent to OpenAI, using your ChatGPT plan.
+Live translator for Ray-Ban Meta smart glasses. The glasses act as a Bluetooth headset for a Mac, which recognizes speech and speaks translations locally. Only the text to translate is sent to OpenAI, using your ChatGPT plan.
+
+**The iPhone app is in [`ios/`](ios/README.md).** It uses the iPhone's mic to hear the other person and the glasses as speakers. The Mac version described here stays as a backup.
 
 This is a Phase 0 prototype. See the [report](docs/phase0-report.md) for findings, pairing steps and the commands to run.
 

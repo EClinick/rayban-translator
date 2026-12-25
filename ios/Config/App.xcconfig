@@ -1,0 +1,10 @@
+// Every value the owner may need to change. Put personal values in Local.xcconfig, which git
+// ignores, instead of editing this file:  cp Config/Local.example.xcconfig Config/Local.xcconfig
+
+// Must be unique across all Apple developer accounts.
+APP_BUNDLE_ID = com.example.raybantranslator
+
+// Your team, or empty to choose it in Xcode under Signing & Capabilities.
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

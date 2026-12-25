@@ -25,4 +25,15 @@ auth.json
 *tokens.json
 credentials*.json
 *.pem
+*.p8
 *.key
+
+# iOS
+ios/Config/Local.xcconfig
+ios/build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+*.ipa
+*.mobileprovision

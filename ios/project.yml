@@ -1,0 +1,64 @@
+# The generated project is committed, so XcodeGen is only needed after adding or removing files:
+#   cd ios && xcodegen
+name: RayBanTranslator
+options:
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+fileGroups:
+  - Config
+  - README.md
+configFiles:
+  Debug: Config/App.xcconfig
+  Release: Config/App.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  RayBanTranslator:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Live Translator
+        CFBundleName: Live Translator
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [audio]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: Listens to the conversation so it can be translated. Audio in a language this iPhone cannot recognize itself, such as Thai, is sent to Apple.
+        NSSpeechRecognitionUsageDescription: Turns speech into text so it can be translated. For a language this iPhone cannot recognize itself, such as Thai, the audio is sent to Apple's servers.
+  RayBanTranslatorTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: RayBanTranslator
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  RayBanTranslator:
+    build:
+      targets:
+        RayBanTranslator: all
+        RayBanTranslatorTests: [test]
+    test:
+      targets: [RayBanTranslatorTests]
