@@ -218,6 +218,8 @@ final class CaptionController {
         guard lifecycle.session == .showing else { return }
         // Reported first, because the display's own report would look like the user closed it.
         handle(.ended(error: reason))
+        // Twice, because the first only asks the glasses, and nothing waits for their answer.
+        display.close()
         display.close()
     }
 

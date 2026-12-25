@@ -455,6 +455,16 @@ struct CaptionControllerTests {
         #expect(display.opened == CaptionLifecycle.retryDelays.count + 1)
     }
 
+    @Test func aSessionThatIsGivenUpIsClosedTwice() async throws {
+        display.behavior = .refusesCaptions
+        let captions = await connected()
+        captions.setTranslating(true)
+        try await wait { display.closed > 0 }
+        #expect(display.closed == 2)
+        try await wait { captions.lifecycle.needsShowAgain }
+        #expect(display.closed == 2 * display.opened)
+    }
+
     @Test func aHungCaptionDoesNotBlockTheNextSession() async throws {
         display.behavior = .hangs
         let captions = await connected()
