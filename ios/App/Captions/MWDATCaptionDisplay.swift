@@ -63,8 +63,7 @@ final class MWDATCaptionDisplay: CaptionDisplay {
     }
 
     func handle(_ url: URL) async throws -> Bool {
-        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        guard query.contains(where: { $0.name == "metaWearablesAction" }) else { return false }
+        // Meta's toolkit decides which URLs are its own, so it gets every one unchanged.
         activate()
         guard let wearables else { return false }
         do {

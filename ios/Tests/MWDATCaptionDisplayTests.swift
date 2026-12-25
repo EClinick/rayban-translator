@@ -12,6 +12,16 @@ struct MWDATCaptionDisplayTests {
         try #require(condition(), "\(what)")
     }
 
+    @Test func metaDecidesWhichURLsAreItsOwn() async throws {
+        let display = MWDATCaptionDisplay()
+        func handle(_ url: String) async throws -> Bool { try await display.handle(#require(URL(string: url))) }
+        #expect(try await !handle("raybantranslator://"))
+        #expect(try await !handle("raybantranslator://other?x=1"))
+        #expect(try await handle("raybantranslator://?metaWearablesAction=unregister"))
+        // An answer without its values is still Meta's, and the user hears about it.
+        await #expect(throws: CaptionProblem.self) { try await handle("raybantranslator://?metaWearablesAction=register") }
+    }
+
     @Test func captionsFollowTheGlasses() async throws {
         let defaults = UserDefaults(suiteName: "captions-\(UUID().uuidString)")!
         let captions = CaptionController(display: MWDATCaptionDisplay(), defaults: defaults)
