@@ -63,11 +63,13 @@ struct SettingsView: View {
                 Section {
                     NavigationLink("Three-way microphone test") { MicTestView(route: model.route) }
                         .disabled(model.isActive)
+                    NavigationLink("Language check") { LanguageCheckView() }
+                        .disabled(model.isActive)
                     Toggle("Include what was said in the latency log", isOn: $model.logsText)
                 } header: {
                     Text("Testing")
                 } footer: {
-                    Text("Stop translating before you open the microphone test.")
+                    Text("Stop translating before you open a test.")
                 }
             }
             .navigationTitle("Settings")

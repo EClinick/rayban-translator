@@ -255,6 +255,23 @@ final class AppModel {
         }
     }
 
+    // MARK: Language check
+
+    /// The engines of a conversation, with ChatGPT checked next to Apple rather than instead of it.
+    func languageChecker() -> LanguageChecker {
+        LanguageChecker(recognize: { [models] audio, language in
+            // Online recognition needs it, and this may run before the first conversation asked.
+            _ = await Self.requestSpeechPermission()
+            do { return try await MicTest.recognize(audio, language) } catch {
+                if let problem = SpeechModelProblem(error, language) { await models.reportMissing(problem) }
+                throw error
+            }
+        }, translators: [appleTranslator()] + (account == nil ? [] : [chatGPT])) { [route, voice, prefersPhoneSpeaker] in
+            try await route.activate(.phoneMic, preferPhoneSpeaker: prefersPhoneSpeaker)
+            for try await _ in voice.speak($0, language: $1) {}
+        }
+    }
+
     // MARK: Interruptions
 
     private func handle(_ event: AudioRoute.Interruption) {

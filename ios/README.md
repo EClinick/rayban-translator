@@ -106,6 +106,21 @@ To use the app without ChatGPT, set **Translator** to **Apple Translation (offli
 
 To let the other person hear your translation, swap the direction and turn on **Always play through the iPhone** in Settings. While the iPhone's own speaker talks, the app mutes the mic so it does not translate itself. Anything said during that time is missed.
 
+## Check every language
+
+**Settings > Language check** (the gear, then under **Testing**) shows for each language whether its offline translation and its speech model are on the iPhone, with a **Download** button for what is missing. **Run** or **Run All** then plays a recorded sentence through the real engines:
+
+| Step | Passes when |
+| --- | --- |
+| Clip | The recording could be read |
+| Recognition | The text is at least 60% like the sentence, ignoring punctuation, accents and spaces |
+| To English, From English | An answer came back. Read it to judge the quality. Always with Apple Translation, and with ChatGPT too while you are signed in |
+| Voice | The voice finished speaking. It is audible; the time is how long it spoke |
+
+Each step shows its time and, if it failed, the exact error and code. The share button exports everything as `language-check.json`, also in **Files > On My iPhone > Live Translator > LanguageCheck**. For a language marked **Online (Apple)**, the recording goes to Apple.
+
+The recordings are not in the repository, because Apple's licence does not allow publishing its voices. Run `scripts/make_language_clips.sh` once on your Mac before you build, to include them (about 260 KB). Without them the iPhone makes the same clips with its own voices.
+
 ## Export latency numbers
 
 Tap the chart button for the median and 90th percentile of each stage, then the share button. The same files are in the **Files** app under **On My iPhone > Live Translator**, named `latency-YYYYMMDD.jsonl`.
@@ -204,9 +219,11 @@ iOS 27 requires the entitlement `com.apple.developer.background-tasks.continued-
 | English to Thai, heard through Ray-Ban Display | Works on an iPhone |
 | Thai through Apple's servers, with the app's recognizer code | Works on macOS with a synthetic voice, including cuts at pauses and in mid-speech |
 | English recognition with the app's recognizer code | Works on macOS |
+| The Language check's own code with Apple's real engines, all 12 languages | On macOS, translation to and from English works for all 11. On-device recognition works for English, French, German, Italian, Japanese, Korean, Mandarin Chinese and Spanish. Indonesian, Thai and Vietnamese recognition was not part of this |
+| Portuguese recognition of the same kind of clip | Fails on macOS: Apple's recognizer returns only the first words, also without the app's code |
 | ChatGPT sign-in page | Opens from the app; a complete sign-in is not confirmed |
 
-**Not tested yet:** recognition, translation and voices on an iPhone in the ten languages other than Thai and English, Thai to English on an iPhone, Apple's rate limit and a real network outage (both only simulated), a locked screen, and calls and Siri. The simulator lists Thai as an on-device language, which the tested iPhone does not.
+**Not tested yet:** the Language check on an iPhone, Thai to English on an iPhone, Apple's rate limit and a real network outage (both only simulated), a locked screen, and calls and Siri. The simulator lists Thai as an on-device language, which the tested iPhone does not.
 
 Not implemented, listed in Settings as such: gpt-realtime-translate, Soniox and Gemini Live Translate.
 
@@ -219,6 +236,15 @@ xcodebuild test -project RayBanTranslator.xcodeproj -scheme RayBanTranslator \
 ```
 
 - A simulator on a Mac without a mic hears only silence, so the app says the microphone is unavailable.
+- `LanguageDeviceTests` runs the Language check on a connected iPhone, silently and with Apple Translation only. The simulator skips it, because Apple Translation does not run there. Before the first run, set `DEVELOPMENT_TEAM` in `Config/Local.xcconfig`, download the languages in the app, allow speech recognition, and keep the iPhone unlocked:
+
+```bash
+xcodebuild test -project RayBanTranslator.xcodeproj -scheme RayBanTranslator \
+  -destination 'platform=iOS,name=YOUR IPHONE' -allowProvisioningUpdates \
+  -only-testing:RayBanTranslatorTests/LanguageDeviceTests
+```
+
+  Add `/testChinese` to the last line for one language. `xcrun devicectl list devices` shows the iPhone's name. In Xcode, select the iPhone, press **Command-6**, and click the play button next to **LanguageDeviceTests**. Each result has the texts, times and errors attached.
 - Use a simulator you have; `xcrun simctl list devices` lists them. Allow the Mac's microphone prompt for the simulator, or speech playback stalls.
 - After adding or removing files, run `xcodegen` (`brew install xcodegen`) and commit the project.
 - The launch argument `-demo` plays a scripted conversation. `-noOnDeviceSpeech th` makes the simulator treat Thai as an iPhone does. `-offlineNeedsDownload YES` makes it offer the translation downloads, which it cannot complete.

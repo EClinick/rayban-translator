@@ -105,6 +105,34 @@ final class SystemVoice: NSObject, TextToSpeech, AVSpeechSynthesizerDelegate {
         return stream
     }
 
+    struct Silent: Error, LocalizedError {
+        var errorDescription: String? { "The voice produced no sound." }
+    }
+
+    /// Renders speech without playing it.
+    static func synthesize(_ text: String, language: Language) async throws -> AudioChunk {
+        guard let voice = voice(for: language) else { throw NoVoice(language: language) }
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = voice
+        let engine = Engine()
+        let parts = AsyncThrowingStream<[Float], any Error> { continuation in
+            // The synthesizer calls back from one thread at a time.
+            nonisolated(unsafe) let resampler = AudioResampler()
+            engine.synthesizer.write(utterance) { buffer in
+                // An empty buffer marks the end.
+                guard let buffer = buffer as? AVAudioPCMBuffer, buffer.frameLength > 0 else { return continuation.finish() }
+                do { if let part = try resampler.convert(buffer) { continuation.yield(part.mono) } } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in engine.synthesizer.stopSpeaking(at: .immediate) }
+        }
+        var samples: [Float] = []
+        for try await part in parts { samples += part }
+        guard !SoundLevel(samples).isMuted else { throw Silent() }
+        return AudioChunk(samples: samples, sampleRate: AudioResampler.rate, endTime: 0)
+    }
+
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         let now = uptime()
         _ = active.withLock { $0[ObjectIdentifier(utterance)]?.yield(.started(at: now)) }

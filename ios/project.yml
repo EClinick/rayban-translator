@@ -20,7 +20,13 @@ targets:
   RayBanTranslator:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - path: App
+        excludes: [LanguageCheck/Clips]
+      # A folder, because its recordings are generated on each Mac and may be missing.
+      - path: App/LanguageCheck/Clips
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
