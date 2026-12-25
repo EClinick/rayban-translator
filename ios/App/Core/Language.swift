@@ -106,6 +106,7 @@ struct LanguagePair: Hashable, Sendable {
     }
 
     var id: String { "\(first.rawValue)-\(second.rawValue)" }
+    var languages: Set<Language> { [first, second] }
     var swapped: LanguagePair { LanguagePair(first: second, second: first) }
 
     /// Choosing the language of the other side swaps the two.

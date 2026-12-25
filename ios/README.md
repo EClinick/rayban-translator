@@ -87,7 +87,8 @@ open ios/RayBanTranslator.xcodeproj
 1. **Glasses.** Pair them in the Meta AI app as usual. Put them on, and check that they show as connected in the iPhone's **Settings > Bluetooth**.
 2. **Speech recognition.** In the app, tap the gear. Under **Speech recognition**, Thai shows **Online (Apple)** and needs no download. Tap **Download** for the other languages you want to hear, on Wi-Fi, and keep the app open until the check mark appears.
    For a language marked **Online (Apple)**, also check that **Enable Dictation** is on in the iPhone's **Settings > General > Keyboard**. Apple's online recognition can refuse to work without it.
-3. **Offline translation.** In the same screen, tap **Download** next to **Offline** and your two languages. The app uses it when ChatGPT is unavailable. Repeat this for each pair you use.
+3. **Offline translation.** In the same screen, tap **Download** next to **Offline** and your two languages. In Apple's sheet, tap **Download** again and wait until both languages are done. The app needs this for **Apple Translation (offline)**, and when ChatGPT is unavailable. Repeat it for each pair you use.
+   You can also download them in the iPhone's **Settings > Apps > Translate > Languages**. Closing Apple's sheet early does not install anything by itself: the app says **Not ready yet** until the languages are there.
 4. **ChatGPT.** Tap **Continue with ChatGPT**, then **Continue**, and sign in. Allow the app to use your ChatGPT plan. Nothing has to be registered first. This plan usage is shared with Codex.
 5. Tap **Done**, then **Start**. Allow the **microphone** and **speech recognition**. iOS says that speech data is sent to Apple; the app does that only for languages marked **Online (Apple)**.
 
@@ -220,6 +221,6 @@ xcodebuild test -project RayBanTranslator.xcodeproj -scheme RayBanTranslator \
 - A simulator on a Mac without a mic hears only silence, so the app says the microphone is unavailable.
 - Use a simulator you have; `xcrun simctl list devices` lists them. Allow the Mac's microphone prompt for the simulator, or speech playback stalls.
 - After adding or removing files, run `xcodegen` (`brew install xcodegen`) and commit the project.
-- The launch argument `-demo` plays a scripted conversation. `-noOnDeviceSpeech th` makes the simulator treat Thai as an iPhone does.
+- The launch argument `-demo` plays a scripted conversation. `-noOnDeviceSpeech th` makes the simulator treat Thai as an iPhone does. `-offlineNeedsDownload YES` makes it offer the translation downloads, which it cannot complete.
 - Engines implement the protocols in `App/Providers/Protocols.swift`. `SpeechToSpeech` can replace all three stages. A recognizer such as Soniox implements `SpeechToText`, or `ServerSpeechService` if it also works in limited requests.
 - The place for a two-mic mode is marked `PHASE 2 HOOK: dualRoute` in `App/Audio/AudioRoute.swift`.

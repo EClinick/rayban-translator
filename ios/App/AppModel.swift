@@ -35,6 +35,7 @@ final class AppModel {
 
     let route = AudioRoute()
     let models = SpeechModels()
+    let offline = OfflineLanguages()
     let log = LatencyLog()
 
     private(set) var state = State.stopped
@@ -64,6 +65,8 @@ final class AppModel {
     }
     /// The other person's voice leaves the iPhone while this is true.
     var isRecognizedOnline: Bool { models.mode(for: source) == .server }
+    /// ChatGPT is not chosen or cannot answer, so nothing translates without Apple's languages.
+    var needsOfflineLanguages: Bool { translatorChoice == .apple || account == nil }
     var isActive: Bool { state != .stopped }
 
     private let auth: ChatGPTAuth
@@ -100,6 +103,7 @@ final class AppModel {
         account = await auth.account()
         await models.check(pair.first)
         await models.check(pair.second)
+        await offline.check(pair)
     }
 
     func dismissNotice() { notice = nil }
@@ -178,8 +182,8 @@ final class AppModel {
         guard let recognition = models.mode(for: source) else {
             throw SpeechModelProblem(source, models.status[source] == .unsupported ? .unsupported : .notInstalled)
         }
-        let translator: any Translator = translatorChoice == .apple ? AppleTranslator()
-            : FallbackTranslator(chatGPT, backup: AppleTranslator())
+        let translator: any Translator = translatorChoice == .apple ? appleTranslator()
+            : FallbackTranslator(chatGPT, backup: appleTranslator())
         try await translator.prepare(from: source, to: target)
         try Task.checkCancellation()
         modelDescription = await chatGPT.modelDescription
@@ -199,6 +203,13 @@ final class AppModel {
             throw CancellationError()
         }
         return (pipeline, audio)
+    }
+
+    private func appleTranslator() -> AppleTranslator {
+        AppleTranslator { [offline] source, target in
+            guard let pair = LanguagePair(source, target) else { return }
+            Task { @MainActor in offline.reportMissing(pair) }
+        }
     }
 
     struct SetupError: Error, LocalizedError {

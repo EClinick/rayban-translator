@@ -159,6 +159,20 @@ private struct SetupCard: View {
                     .padding(12)
                     .background(.background, in: .rect(cornerRadius: 14))
             }
+            if showsOffline {
+                OfflineTranslationRow(pair: model.pair)
+                    .font(.subheadline)
+                    .padding(12)
+                    .background(.background, in: .rect(cornerRadius: 14))
+            }
+        }
+    }
+
+    private var showsOffline: Bool {
+        guard model.needsOfflineLanguages else { return false }
+        return switch model.offline.status(model.pair) {
+        case .checking, .installed: false
+        case .unsupported, .needsDownload, .unfinished, .failed: true
         }
     }
 }
