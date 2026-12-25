@@ -121,6 +121,7 @@ struct CaptionLifecycle: Equatable, Sendable {
     private mutating func startOver() {
         hold = nil
         failures = 0
+        timeoutReason = nil
     }
 
     private mutating func ended(_ error: String?) -> [Effect] {

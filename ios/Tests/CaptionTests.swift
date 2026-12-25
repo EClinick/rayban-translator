@@ -186,6 +186,15 @@ struct CaptionLifecycleTests {
         #expect(lifecycle.session == .closed)
     }
 
+    @Test func startingAgainAfterATimeoutDoesNotWaitForARetry() {
+        var lifecycle = lifecycle(.enabled(true), .registration(.registered), .glasses(.ready), .translating(true))
+        #expect(lifecycle.handle(.timedOut) == [.close])
+        #expect(lifecycle.handle(.translating(false)) == [])
+        #expect(lifecycle.handle(.translating(true)) == [])
+        #expect(lifecycle.handle(.ended(error: nil)) == [.open])
+        #expect(lifecycle.hold == nil)
+    }
+
     @Test func pauseAndResumeKeepTheSession() {
         var lifecycle = showing
         #expect(lifecycle.handle(.paused) == [])
