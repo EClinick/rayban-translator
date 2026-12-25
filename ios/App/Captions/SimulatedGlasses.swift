@@ -15,19 +15,9 @@ final class SimulatedGlasses {
     private(set) var problem: String?
     private(set) var glasses: (any MockGlasses)?
 
-    private static let key = "mockGlasses"
     @ObservationIgnored private let captions: CaptionController
-    @ObservationIgnored private let defaults: UserDefaults
 
-    init(captions: CaptionController, defaults: UserDefaults = .standard) {
-        self.captions = captions
-        self.defaults = defaults
-    }
-
-    /// The toolkit forgets its simulated glasses when the app quits.
-    func restore() async {
-        if defaults.bool(forKey: Self.key) { await setOn(true) }
-    }
+    init(captions: CaptionController) { self.captions = captions }
 
     func setOn(_ isOn: Bool) async {
         guard isOn != self.isOn, !isChanging else { return }
@@ -36,7 +26,7 @@ final class SimulatedGlasses {
         problem = nil
         if isOn {
             // The toolkit has to run before it can switch to simulated glasses.
-            captions.startToolkit()
+            captions.startSimulating()
             do {
                 // Takes a second or more the first time.
                 glasses = try await Task.detached {
@@ -50,17 +40,17 @@ final class SimulatedGlasses {
             } catch {
                 problem = error.localizedDescription
                 await MockDeviceKit.shared.disable()
+                captions.stopSimulating()
                 return
             }
             (isFolded, isDisconnected) = (false, false)
         } else {
-            // Forgets the simulated connection, so that real glasses start fresh.
-            await captions.disconnect()
+            // Also ends the simulated connection, so there is no need to unregister, which can fail.
             await MockDeviceKit.shared.disable()
+            captions.stopSimulating()
             glasses = nil
         }
         self.isOn = isOn
-        defaults.set(isOn, forKey: Self.key)
     }
 
     func setFolded(_ isFolded: Bool) {

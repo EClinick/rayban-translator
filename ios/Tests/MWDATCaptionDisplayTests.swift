@@ -47,7 +47,7 @@ struct MWDATCaptionDisplayTests {
     @Test func mockGlassesShowWhatTheAppSends() async throws {
         let defaults = UserDefaults(suiteName: "captions-\(UUID().uuidString)")!
         let captions = CaptionController(display: MWDATCaptionDisplay(), defaults: defaults)
-        let simulated = SimulatedGlasses(captions: captions, defaults: defaults)
+        let simulated = SimulatedGlasses(captions: captions)
         await simulated.setOn(true)
         #expect(simulated.isOn)
         #expect(simulated.problem == nil)

@@ -35,6 +35,8 @@ final class CaptionController {
     @ObservationIgnored private let timing: Timing
     @ObservationIgnored private let formatter = CaptionFormatter()
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
+    /// Simulated glasses must not change what is saved for real ones.
+    @ObservationIgnored private var isSimulated = false
     @ObservationIgnored private var throttle: CaptionThrottle
     @ObservationIgnored private var phrases: [CaptionPhrase] = []
     @ObservationIgnored private var changedAt: TimeInterval?
@@ -66,7 +68,7 @@ final class CaptionController {
     // MARK: Settings
 
     func setEnabled(_ isOn: Bool) {
-        defaults.set(isOn, forKey: Key.enabled)
+        if !isSimulated { defaults.set(isOn, forKey: Key.enabled) }
         handle(.enabled(isOn))
     }
 
@@ -77,8 +79,20 @@ final class CaptionController {
     }
 
     #if DEBUG
-    /// Without asking Meta AI to connect.
-    func startToolkit() { display.activate() }
+    /// Starts the toolkit without asking Meta AI to connect, and captions with it.
+    func startSimulating() {
+        isSimulated = true
+        problem = nil
+        display.activate()
+        setEnabled(true)
+    }
+
+    /// Goes back to the choice for real glasses. The toolkit itself reports their registration again.
+    func stopSimulating() {
+        isSimulated = false
+        problem = nil
+        handle(.enabled(defaults.bool(forKey: Key.enabled)))
+    }
     #endif
 
     func disconnect() async {

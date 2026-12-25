@@ -350,6 +350,22 @@ struct CaptionControllerTests {
         #expect(captions.problem == nil)
     }
 
+    @Test(arguments: [nil, true, false]) func simulatedGlassesDoNotChangeTheSavedChoice(saved: Bool?) {
+        if let saved { defaults.set(saved, forKey: "captions") }
+        let captions = controller()
+        captions.startSimulating()
+        display.onEvent?(.registration(.registered))
+        #expect(captions.isEnabled)
+        // As if the app quit now.
+        let next = FakeDisplay()
+        #expect(CaptionController(display: next, defaults: defaults).isEnabled == (saved ?? false))
+        #expect(next.isActive == (saved != nil))
+        captions.setEnabled(false)
+        captions.stopSimulating()
+        #expect(captions.isEnabled == (saved ?? false))
+        #expect(defaults.object(forKey: "captions") as? Bool == saved)
+    }
+
     @Test func aPhraseIsShownWholeAndTimed() async throws {
         let captions = await connected()
         captions.setTranslating(true)

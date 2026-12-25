@@ -10,9 +10,6 @@ struct RayBanTranslatorApp: App {
             ConversationView()
                 .environment(model)
                 .onOpenURL { url in Task { await model.captions.handle(url) } }
-                #if DEBUG
-                .task { await model.simulatedGlasses.restore() }
-                #endif
         }
         .onChange(of: scenePhase) { if scenePhase == .active { model.captions.cameToForeground() } }
     }

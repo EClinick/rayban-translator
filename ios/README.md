@@ -125,7 +125,7 @@ Meta's toolkit can simulate Ray-Ban Display. This needs no Meta account, Meta AI
 4. Tap **Start** and let someone speak. The simulator has no speech recognition, so it needs the launch argument `-demo` (in Xcode under **Product > Scheme > Edit Scheme > Run > Arguments**), which plays a scripted conversation.
 5. Try **Fold**, **Unfold**, **Disconnect**, **Reconnect** and **Stop**. Captions close and open again as on real glasses.
 
-Turn **Mock glasses** off before you connect real glasses. The simulated lens does not show how readable the text is in daylight, how fast Bluetooth delivers it, or when the glasses switch the display off.
+**Mock glasses** is off each time the app starts. Turn it off before you connect real glasses. The simulated lens does not show how readable the text is in daylight, how fast Bluetooth delivers it, or when the glasses switch the display off.
 
 ### 1. Verify a Meta developer account
 
@@ -328,6 +328,6 @@ xcodebuild test -project RayBanTranslator.xcodeproj -scheme RayBanTranslator \
 - Captions are in `App/Captions`. Only `MWDATCaptionDisplay.swift` and the Debug-only `SimulatedGlasses.swift` use Meta's toolkit; everything else depends on the `CaptionDisplay` protocol. The toolkit adds the URL scheme `raybantranslator`, the `bluetooth-central` background mode, a Bluetooth permission text and the `MWDAT` entry in `project.yml`. It needs no entitlements.
 - `MWDATMockDevice` simulates the glasses, for **Mock glasses** and the tests. Xcode cannot link a package in Debug only, so `EXCLUDED_SOURCE_FILE_NAMES` in `project.yml` keeps it out of Release. Import it only inside `#if DEBUG`.
 - After adding or removing files, run `xcodegen` (`brew install xcodegen`) and commit the project.
-- The launch argument `-demo` plays a scripted conversation, and `-mockGlasses YES` starts with the simulated glasses. `-noOnDeviceSpeech th` makes the simulator treat Thai as an iPhone does.
+- The launch argument `-demo` plays a scripted conversation. `-noOnDeviceSpeech th` makes the simulator treat Thai as an iPhone does.
 - Engines implement the protocols in `App/Providers/Protocols.swift`. `SpeechToSpeech` can replace all three stages. A recognizer such as Soniox implements `SpeechToText`, or `ServerSpeechService` if it also works in limited requests.
 - The place for a two-mic mode is marked `PHASE 2 HOOK: dualRoute` in `App/Audio/AudioRoute.swift`.

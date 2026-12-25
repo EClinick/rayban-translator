@@ -94,6 +94,3 @@ schemes:
         RayBanTranslatorTests: [test]
     test:
       targets: [RayBanTranslatorTests]
-      # Tests pair their own simulated glasses.
-      commandLineArguments:
-        -mockGlasses NO: true
