@@ -263,6 +263,7 @@ final class AppModel {
         LanguageChecker(recognize: { [models] audio, language in
             // Online recognition needs it, and this may run before the first conversation asked.
             _ = await Self.requestSpeechPermission()
+            try Task.checkCancellation()
             do { return try await MicTest.recognize(audio, language) } catch {
                 if let problem = SpeechModelProblem(error, language) { await models.reportMissing(problem) }
                 throw error

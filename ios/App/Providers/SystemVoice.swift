@@ -129,6 +129,8 @@ final class SystemVoice: NSObject, TextToSpeech, AVSpeechSynthesizerDelegate {
         }
         var samples: [Float] = []
         for try await part in parts { samples += part }
+        // A cancelled stream just ends.
+        try Task.checkCancellation()
         guard !SoundLevel(samples).isMuted else { throw Silent() }
         return AudioChunk(samples: samples, sampleRate: AudioResampler.rate, endTime: 0)
     }

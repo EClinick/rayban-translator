@@ -1,4 +1,5 @@
 import Foundation
+import Speech
 import Synchronization
 import Testing
 @testable import RayBanTranslator
@@ -116,6 +117,27 @@ struct CancellationTests {
             }.value
         }
         #expect(session.calls.isEmpty)
+    }
+
+    /// Needs an answered permission prompt, because a test cannot answer it.
+    @Test(.enabled(if: SFSpeechRecognizer.authorizationStatus() != .notDetermined))
+    func aCheckCancelledDuringThePermissionPromptDoesNotRecognize() async {
+        let recognize = AppModel().languageChecker().recognize
+        await #expect(throws: CancellationError.self) {
+            try await Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                _ = try await recognize(AudioChunk(samples: [0], sampleRate: 16_000, endTime: 0), .french)
+            }.value
+        }
+    }
+
+    @Test func aCancelledSynthesisReturnsNoAudio() async {
+        await #expect(throws: CancellationError.self) {
+            try await Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                _ = try await SystemVoice.synthesize("Where is the train station?", language: .english)
+            }.value
+        }
     }
 
     @Test func aCancelledTranslatorDoesNotFallBack() async {
