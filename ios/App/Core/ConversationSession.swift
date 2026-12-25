@@ -48,6 +48,11 @@ final class SessionStore {
     func beginPipeline() { run += 1 }
 
     func begin(pair: LanguagePair, isReversed: Bool, at date: Date = .now) {
+        // Resume after an interruption reuses the open session only while the pair and direction match.
+        // The picker and Swap stay enabled while paused, and restart() does not run then.
+        if let open = current, open.pair != pair || open.isReversed != isReversed {
+            endCurrent(at: date)
+        }
         guard current == nil else { return }
         sessions.append(ConversationSession(
             id: UUID(), startedAt: date, pair: pair, isReversed: isReversed, lines: []))

@@ -90,6 +90,50 @@ struct SessionStoreTests {
         #expect(session.shareText.contains("Spanish → English"))
     }
 
+    @Test func resumeAfterAPairOrDirectionChangeStartsANewSession() {
+        let store = SessionStore()
+        store.beginPipeline()
+        store.begin(pair: LanguagePair.all[0], isReversed: false, at: Date(timeIntervalSince1970: 100))
+        store.heard(pipelineID: 1, text: "หนึ่ง", displayID: 1)
+        store.translated(pipelineID: 1, text: "First.")
+
+        // An interruption leaves the session open. Resume starts another pipeline.
+        store.beginPipeline()
+        store.begin(pair: LanguagePair.all[0], isReversed: false, at: Date(timeIntervalSince1970: 150))
+        #expect(store.sessions.count == 1)
+        #expect(store.current?.id == store.sessions[0].id)
+
+        store.beginPipeline()
+        store.begin(pair: LanguagePair.all[1], isReversed: false, at: Date(timeIntervalSince1970: 200))
+        store.heard(pipelineID: 1, text: "Hola", displayID: 2)
+        store.translated(pipelineID: 1, text: "Hello")
+
+        #expect(store.sessions.count == 2)
+        #expect(store.sessions[0].endedAt == Date(timeIntervalSince1970: 200))
+        #expect(store.sessions[0].pair == LanguagePair.all[0])
+        #expect(store.sessions[0].lines.map(\.source) == ["หนึ่ง"])
+        #expect(store.sessions[1].isOpen)
+        #expect(store.sessions[1].pair == LanguagePair.all[1])
+        #expect(store.sessions[1].isReversed == false)
+        #expect(store.sessions[1].languagePairLabel == "Spanish → English")
+        #expect(store.sessions[1].lines.map(\.source) == ["Hola"])
+        #expect(store.sessions[1].shareText.contains("Spanish → English"))
+        #expect(!store.sessions[1].shareText.contains("Thai"))
+
+        store.beginPipeline()
+        store.begin(pair: LanguagePair.all[1], isReversed: true, at: Date(timeIntervalSince1970: 300))
+        store.heard(pipelineID: 1, text: "Hello", displayID: 3)
+
+        #expect(store.sessions.count == 3)
+        #expect(store.sessions[1].endedAt == Date(timeIntervalSince1970: 300))
+        #expect(store.sessions[1].lines.map(\.source) == ["Hola"])
+        #expect(store.sessions[2].isOpen)
+        #expect(store.sessions[2].isReversed)
+        #expect(store.sessions[2].languagePairLabel == "English → Spanish")
+        #expect(store.sessions[2].lines.map(\.source) == ["Hello"])
+        #expect(store.sessions[2].shareText.contains("English → Spanish"))
+    }
+
     @Test func aFreshStoreHasNoSessions() {
         let first = SessionStore()
         first.begin(pair: LanguagePair.all[0], isReversed: false)
