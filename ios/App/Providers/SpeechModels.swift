@@ -76,7 +76,18 @@ final class SpeechModels {
             status[language] = .checking
             await check(language)
         } catch {
-            status[language] = .failed("\(error.localizedDescription) \(SpeechModelProblem.steps(language))")
+            status[language] = .failed(Self.downloadProblem(error, language))
         }
+    }
+
+    /// iOS limits how many languages one app may reserve, and refuses downloads beyond that.
+    nonisolated static func downloadProblem(_ error: any Error, _ language: Language) -> String {
+        let code = error as NSError
+        guard code.domain == SFSpeechError.errorDomain,
+              code.code == SFSpeechError.Code.tooManyAssetLocalesAllocated.rawValue else {
+            return "\(error.localizedDescription) \(SpeechModelProblem.steps(language))"
+        }
+        return "This iPhone's limit on downloaded speech languages for this app has been reached, so \(language.name) "
+            + "can't be downloaded right now. The languages you already downloaded still work."
     }
 }

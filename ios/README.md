@@ -1,10 +1,10 @@
 # Live Translator for iPhone
 
-The iPhone's mic hears the other person. The app recognizes the speech, translates it, and speaks the translation through your Meta glasses. English is recognized on the phone. Thai audio goes to Apple. See [Privacy](#privacy).
+The iPhone's mic hears the other person. The app recognizes the speech, translates it, and speaks the translation through your Meta glasses. Speech is recognized on the iPhone where it can do the language. For the others, such as Thai, the audio goes to Apple. See [Privacy](#privacy).
 
-- **Languages:** Thai and English, or Spanish and English. One direction at a time; the arrows button swaps it.
+- **Languages:** English, French, German, Indonesian, Italian, Japanese, Korean, Mandarin Chinese (Simplified), Portuguese (Brazil), Spanish, Thai and Vietnamese. Choose any two. One direction at a time; the arrows button swaps it.
 - **Glasses:** any that connect as a Bluetooth headset with a mic, including Meta Ray-Ban Display and Ray-Ban Meta. The app never checks the model or name.
-- **Needs:** an iPhone with iOS 26 or later. Thai speech needs an internet connection. A free Apple ID is enough for the cable install.
+- **Needs:** an iPhone with iOS 26 or later. Languages marked **Online (Apple)** in Settings, such as Thai, need an internet connection. A free Apple ID is enough for the cable install.
 
 What has and has not been tested is listed [below](#tested-so-far).
 
@@ -85,25 +85,41 @@ open ios/RayBanTranslator.xcodeproj
 ## First run
 
 1. **Glasses.** Pair them in the Meta AI app as usual. Put them on, and check that they show as connected in the iPhone's **Settings > Bluetooth**.
-2. **Speech recognition.** In the app, tap the gear. Under **Speech recognition**, Thai shows **Online (Apple)** and needs no download. Tap **Download** for English, on Wi-Fi, and keep the app open until the check mark appears.
-   For Thai, also check that **Enable Dictation** is on in the iPhone's **Settings > General > Keyboard**. Apple's online recognition can refuse to work without it.
-3. **Offline translation.** In the same screen, tap **Download** next to **Offline Thai and English**. The app uses it when ChatGPT is unavailable.
+2. **Speech recognition.** In the app, tap the gear. Under **Speech recognition**, Thai shows **Online (Apple)** and needs no download. Tap **Download** for the other languages you want to hear, on Wi-Fi, and keep the app open until the check mark appears.
+   For a language marked **Online (Apple)**, also check that **Enable Dictation** is on in the iPhone's **Settings > General > Keyboard**. Apple's online recognition can refuse to work without it.
+3. **Offline translation.** In the same screen, tap **Download** next to **Offline** and your two languages. In Apple's sheet, tap **Download** again and wait until both languages are done. The app needs this for **Apple Translation (offline)**, and when ChatGPT is unavailable. Repeat it for each pair you use.
+   You can also download them in the iPhone's **Settings > Apps > Translate > Languages**. Closing Apple's sheet early does not install anything by itself: the app then says **Not ready yet**, and checks again each time you come back to it.
 4. **ChatGPT.** Tap **Continue with ChatGPT**, then **Continue**, and sign in. Allow the app to use your ChatGPT plan. Nothing has to be registered first. This plan usage is shared with Codex.
-5. Tap **Done**, then **Start**. Allow the **microphone** and **speech recognition**. iOS says that speech data is sent to Apple; the app does that for Thai only, unless your iPhone cannot recognize another language itself.
+5. Tap **Done**, then **Start**. Allow the **microphone** and **speech recognition**. iOS says that speech data is sent to Apple; the app does that only for languages marked **Online (Apple)**.
 
 To use the app without ChatGPT, set **Translator** to **Apple Translation (offline)** in Settings.
 
 ## Translate
 
 1. Wear the glasses and put the iPhone near the other person, mic uncovered.
-2. Check **They speak** and **You hear**. The arrows button swaps them.
+2. Tap **They speak** and **You hear** to choose the languages. The arrows button swaps them, and so does choosing the other side's language. ChatGPT translates directly between the two, not through English.
 3. Tap **Start**. The status card should name the iPhone's mic and your **glasses**.
    If it names the iPhone's speaker, take the glasses out and put them on again, or choose them under the audio output button in Control Center.
-   For Thai it also says **Thai speech is processed by Apple**.
+   For a language marked **Online (Apple)** it also says so, as in **Thai speech is processed by Apple**.
 4. Lock the screen if you like. Start always has to be tapped with the app open.
 5. After a call or Siri, the app continues by itself when iOS allows it. Otherwise tap **Resume**.
 
 To let the other person hear your translation, swap the direction and turn on **Always play through the iPhone** in Settings. While the iPhone's own speaker talks, the app mutes the mic so it does not translate itself. Anything said during that time is missed.
+
+## Check every language
+
+**Settings > Language check** (the gear, then under **Testing**) shows for each language whether its offline translation and its speech model are on the iPhone, with a **Download** button for what is missing. **Run** or **Run All** then plays a recorded sentence through the real engines:
+
+| Step | Passes when |
+| --- | --- |
+| Clip | The recording could be read |
+| Recognition | The text is at least 60% like the sentence, ignoring punctuation, accents and spaces |
+| To English, From English | An answer came back. Read it to judge the quality. Always with Apple Translation, and with ChatGPT too while you are signed in |
+| Voice | The voice finished speaking. It is audible; the time is how long it spoke |
+
+Each step shows its time and, if it failed, the exact error and code. The share button exports everything as `language-check.json`, also in **Files > On My iPhone > Live Translator > LanguageCheck**. For a language marked **Online (Apple)**, the recording goes to Apple.
+
+The recordings are not in the repository, because Apple's licence does not allow publishing its voices. Run `scripts/make_language_clips.sh` once on your Mac before you build, to include them (about 260 KB). Without them the iPhone makes the same clips with its own voices.
 
 ## Export latency numbers
 
@@ -115,11 +131,13 @@ Each line says how speech was recognized: `stt` and `stt_mode` (`on-device` or `
 
 End to end runs from the end of speech to the moment sound should leave the speaker. The Bluetooth part is the delay that iOS reports, not a measurement.
 
-## Thai speech recognition
+## Speech recognition by Apple's servers
 
 **Thai is recognized by Apple's servers.** The iPhone this was tested on offers apps no on-device Thai model, although Thai dictation on the keyboard works. An earlier version of this page said that **Download** installs one. That was wrong: it came from the simulator, which lists Thai, while that iPhone does not.
 
 The app asks the iPhone about each language separately. A language it can recognize itself stays on the iPhone, and a missing download is never replaced by the server.
+
+On a Mac, Apple also offers no on-device model for Indonesian and Vietnamese, so expect **Online (Apple)** for them. Settings shows what your iPhone says for each language.
 
 Apple limits this service, and the app works around the limits:
 
@@ -136,9 +154,8 @@ If it says that Apple's recognition needs Dictation, turn on **Enable Dictation*
 
 | Data | Where it goes |
 | --- | --- |
-| Thai speech | Apple's servers, while the app runs with **They speak: Thai** and in the Thai microphone test. Apple may use it to improve its recognition |
-| English speech | Stays on the iPhone |
-| Another language | On the iPhone, unless Settings shows **Online (Apple)** for it |
+| Speech in a language marked **Online (Apple)** in Settings, such as Thai | Apple's servers, while the app runs with that language under **They speak**, and in its microphone test. Apple may use it to improve its recognition |
+| Speech in any other language | Stays on the iPhone |
 | Text to translate | OpenAI, with your ChatGPT plan. With **Apple Translation (offline)** it stays on the iPhone |
 | Recordings and latency logs | Stay on the iPhone until you share them |
 
@@ -146,12 +163,12 @@ Tell the other person before you use it.
 
 ## Compare the three mic positions
 
-This shows which mic hears the other person best. You need a Thai speaker standing 1 m away, and their permission to record.
+This shows which mic hears the other person best. You need someone who speaks the language standing 1 m away, and their permission to record.
 
 **Hold the iPhone itself. Do not use iPhone Mirroring:** [Apple blocks the mic](https://support.apple.com/en-us/120421) while it is on.
 
-1. Check that the iPhone is online, because [Thai is recognized by Apple](#thai-speech-recognition). English needs its model from Settings instead.
-2. Tap **Stop**, then the gear, then **Three-way microphone test**. Leave **Spoken language** on **Thai**, or choose **English** if English will be read.
+1. Check that the iPhone is online, because [Thai is recognized by Apple](#speech-recognition-by-apples-servers). Languages recognized on the iPhone need their model from Settings instead.
+2. Tap **Stop**, then the gear, then **Three-way microphone test**. Under **Spoken language**, choose the language that will be read.
 3. **Glasses mic:** wear the glasses and stay silent. Tap **Record**. After the 3-second countdown your partner reads the text on screen; recording lasts 10 seconds.
 4. **iPhone on a table:** put the iPhone face up, 1 m from your partner. Tap **Record**; your partner reads the same text.
 5. **iPhone in a pocket:** tap **Record**, wait for the countdown, pocket the iPhone, and have the text read again.
@@ -198,12 +215,15 @@ iOS 27 requires the entitlement `com.apple.developer.background-tasks.continued-
 | --- | --- |
 | Unit tests, iOS 26.5 and 27.2 simulators | Pass |
 | Interface, Apple voice, latency log, mic recording | Work in the simulator |
+| A voice for each of the 12 languages | Found in the simulator |
 | English to Thai, heard through Ray-Ban Display | Works on an iPhone |
 | Thai through Apple's servers, with the app's recognizer code | Works on macOS with a synthetic voice, including cuts at pauses and in mid-speech |
 | English recognition with the app's recognizer code | Works on macOS |
+| The Language check's own code with Apple's real engines, all 12 languages | On macOS, translation to and from English works for all 11. On-device recognition works for English, French, German, Italian, Japanese, Korean, Mandarin Chinese and Spanish. Indonesian, Thai and Vietnamese recognition was not part of this |
+| Portuguese recognition of the same kind of clip | Fails on macOS: Apple's recognizer returns only the first words, also without the app's code |
 | ChatGPT sign-in page | Opens from the app; a complete sign-in is not confirmed |
 
-**Not tested yet:** Thai to English on an iPhone, Apple's rate limit and a real network outage (both only simulated), a locked screen, and calls and Siri. The simulator lists Thai as an on-device language, which the tested iPhone does not.
+**Not tested yet:** the Language check on an iPhone, Thai to English on an iPhone, Apple's rate limit and a real network outage (both only simulated), a locked screen, and calls and Siri. The simulator lists Thai as an on-device language, which the tested iPhone does not.
 
 Not implemented, listed in Settings as such: gpt-realtime-translate, Soniox and Gemini Live Translate.
 
@@ -216,8 +236,17 @@ xcodebuild test -project RayBanTranslator.xcodeproj -scheme RayBanTranslator \
 ```
 
 - A simulator on a Mac without a mic hears only silence, so the app says the microphone is unavailable.
+- `LanguageDeviceTests` runs the Language check on a connected iPhone, silently and with Apple Translation only. The simulator skips it, because Apple Translation does not run there. Before the first run, set `DEVELOPMENT_TEAM` in `Config/Local.xcconfig`, download the languages in the app, allow speech recognition, and keep the iPhone unlocked:
+
+```bash
+xcodebuild test -project RayBanTranslator.xcodeproj -scheme RayBanTranslator \
+  -destination 'platform=iOS,name=YOUR IPHONE' -allowProvisioningUpdates \
+  -only-testing:RayBanTranslatorTests/LanguageDeviceTests
+```
+
+  Add `/testChinese` to the last line for one language. `xcrun devicectl list devices` shows the iPhone's name. In Xcode, select the iPhone, press **Command-6**, and click the play button next to **LanguageDeviceTests**. Each result has the texts, times and errors attached.
 - Use a simulator you have; `xcrun simctl list devices` lists them. Allow the Mac's microphone prompt for the simulator, or speech playback stalls.
 - After adding or removing files, run `xcodegen` (`brew install xcodegen`) and commit the project.
-- The launch argument `-demo` plays a scripted conversation. `-noOnDeviceSpeech th` makes the simulator treat Thai as an iPhone does.
+- The launch argument `-demo` plays a scripted conversation. `-noOnDeviceSpeech th` makes the simulator treat Thai as an iPhone does. `-offlineNeedsDownload YES` makes it offer the translation downloads, which it cannot complete.
 - Engines implement the protocols in `App/Providers/Protocols.swift`. `SpeechToSpeech` can replace all three stages. A recognizer such as Soniox implements `SpeechToText`, or `ServerSpeechService` if it also works in limited requests.
 - The place for a two-mic mode is marked `PHASE 2 HOOK: dualRoute` in `App/Audio/AudioRoute.swift`.

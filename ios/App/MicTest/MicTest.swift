@@ -94,16 +94,47 @@ final class MicTest {
         }
     }
 
-    static let languages = [Language.thai, .english]
-
-    static func passage(_ language: Language) -> String {
-        language == .thai ? thaiPassage
-            : "Hello. The weather is lovely today. I would like to walk to the market this evening and buy some fruit. "
+    /// The same text in every language, about 10 seconds long.
+    nonisolated static func passage(_ language: Language) -> String {
+        switch language {
+        case .english:
+            "Hello. The weather is lovely today. I would like to walk to the market this evening and buy some fruit. "
                 + "Would you like to come along? If so, let's meet at six in front of the train station."
+        case .french:
+            "Bonjour. Il fait très beau aujourd'hui. Ce soir, j'aimerais aller au marché à pied et acheter des fruits. "
+                + "Voulez-vous venir avec moi ? Si oui, retrouvons-nous à six heures devant la gare."
+        case .german:
+            "Guten Tag. Das Wetter ist heute sehr schön. Ich möchte heute Abend zum Markt gehen und Obst kaufen. "
+                + "Möchten Sie mitkommen? Dann treffen wir uns um sechs Uhr vor dem Bahnhof."
+        case .indonesian:
+            "Halo. Cuaca hari ini bagus sekali. Nanti sore saya ingin berjalan ke pasar dan membeli buah. "
+                + "Apakah Anda mau ikut? Kalau mau, kita bertemu jam enam di depan stasiun kereta."
+        case .italian:
+            "Buongiorno. Oggi il tempo è bellissimo. Stasera vorrei andare a piedi al mercato e comprare della frutta. "
+                + "Vuole venire con me? Se sì, incontriamoci alle sei davanti alla stazione."
+        case .japanese:
+            "こんにちは。今日はとてもいい天気ですね。夕方、市場まで歩いて行って、果物を買いたいです。"
+                + "一緒に行きませんか？行くなら、六時に駅の前で会いましょう。"
+        case .korean:
+            "안녕하세요. 오늘 날씨가 정말 좋네요. 저녁에 시장까지 걸어가서 과일을 사고 싶어요. "
+                + "같이 가실래요? 가신다면 여섯 시에 기차역 앞에서 만나요."
+        case .chinese:
+            "你好。今天天气很好。傍晚我想走路去市场，买一些水果。你想一起去吗？如果去的话，我们六点在火车站前面见面。"
+        case .portuguese:
+            "Olá. O tempo está ótimo hoje. No fim da tarde, quero ir a pé até o mercado e comprar frutas. "
+                + "Você quer ir comigo? Se quiser, a gente se encontra às seis em frente à estação de trem."
+        case .spanish:
+            "Hola. Hoy hace muy buen tiempo. Esta tarde quiero caminar al mercado y comprar fruta. "
+                + "¿Quiere venir conmigo? Si es así, nos vemos a las seis frente a la estación de tren."
+        case .thai:
+            "สวัสดีครับ วันนี้อากาศดีมาก ผมอยากไปเดินเล่นที่ตลาดตอนเย็น แล้วซื้อผลไม้กลับบ้าน "
+                + "คุณอยากไปด้วยกันไหม ถ้าไปเราเจอกันตอนหกโมงที่หน้าสถานีรถไฟ"
+        case .vietnamese:
+            "Xin chào. Hôm nay thời tiết rất đẹp. Chiều nay tôi muốn đi bộ ra chợ và mua ít trái cây. "
+                + "Bạn có muốn đi cùng không? Nếu có, chúng ta gặp nhau lúc sáu giờ trước ga tàu."
+        }
     }
 
-    private static let thaiPassage = "สวัสดีครับ วันนี้อากาศดีมาก ผมอยากไปเดินเล่นที่ตลาดตอนเย็น แล้วซื้อผลไม้กลับบ้าน "
-        + "คุณอยากไปด้วยกันไหม ถ้าไปเราเจอกันตอนหกโมงที่หน้าสถานีรถไฟ"
     static let seconds = 10
 
     /// What will be read aloud, and so which recognizer runs.
@@ -283,7 +314,7 @@ final class MicTest {
         let ordered = Position.allCases.compactMap { results[$0] }
         try encoder.encode(ordered).write(to: folder.appending(path: "comparison.json"), options: .atomic)
         let text = ordered.map(\.summary).joined(separator: "\n\n")
-        let passages = Self.languages.filter { language in ordered.contains { $0.language == language } }
+        let passages = Language.allCases.filter { language in ordered.contains { $0.language == language } }
             .map { "Passage, \($0.name): \(Self.passage($0))\n\n" }.joined()
         try Data("\(passages)\(text)\n".utf8)
             .write(to: folder.appending(path: "comparison.txt"), options: .atomic)
@@ -314,16 +345,17 @@ final class MicTest {
         for try await event in mode.appleRecognizer(retries: false).events(from: audio, language: language) {
             if case .transcript(let transcript) = event, transcript.isFinal { finals.append(transcript) }
         }
+        try Task.checkCancellation()
         let confidences = finals.compactMap(\.confidence)
-        return Heard(text: finals.map(\.text).joined(separator: " "),
+        return Heard(text: finals.map(\.text).joined(separator: language.spacing == .none ? "" : " "),
                      confidence: confidences.isEmpty ? nil : confidences.reduce(0, +) / Double(confidences.count),
                      mode: mode)
     }
 
-    /// Thai has no spaces between words, so this uses Apple's word splitter.
+    /// Not every language has spaces between words, so this uses Apple's word splitter.
     nonisolated static func wordCount(_ text: String, language: Language = .thai) -> Int {
         let tokenizer = NLTokenizer(unit: .word)
-        tokenizer.setLanguage(NLLanguage(language.rawValue))
+        tokenizer.setLanguage(language == .chinese ? .simplifiedChinese : NLLanguage(language.rawValue))
         tokenizer.string = text
         return tokenizer.tokens(for: text.startIndex..<text.endIndex).count
     }

@@ -49,13 +49,16 @@ struct LiveTranscriptTests {
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct SessionStoreTests {
+    private static let thai = LanguagePair(.thai, .english)!
+    private static let spanish = LanguagePair(.spanish, .english)!
+
     @Test func newSessionSplitsTheRunWithoutLosingTheFirst() {
         let store = SessionStore()
         store.beginPipeline()
-        store.begin(pair: LanguagePair.all[0], isReversed: false, at: Date(timeIntervalSince1970: 100))
+        store.begin(pair: Self.thai, at: Date(timeIntervalSince1970: 100))
         store.heard(pipelineID: 1, text: "หนึ่ง", displayID: 1)
         store.translated(pipelineID: 1, text: "First.")
-        store.split(pair: LanguagePair.all[0], isReversed: true, at: Date(timeIntervalSince1970: 200))
+        store.split(pair: Self.thai.swapped, at: Date(timeIntervalSince1970: 200))
         store.heard(pipelineID: 2, text: "Hello", displayID: 2)
         store.translated(pipelineID: 2, text: "สวัสดี")
         store.translated(pipelineID: 1, text: "The first sentence.")
@@ -65,7 +68,7 @@ struct SessionStoreTests {
         #expect(store.sessions[0].lines.map(\.source) == ["หนึ่ง"])
         #expect(store.sessions[0].lines.map(\.translation) == ["The first sentence."])
         #expect(store.sessions[1].isOpen)
-        #expect(store.sessions[1].isReversed)
+        #expect(store.sessions[1].pair == Self.thai.swapped)
         #expect(store.sessions[1].lines.map(\.source) == ["Hello"])
         #expect(store.sessions[1].languagePairLabel == "English → Thai")
     }
@@ -74,7 +77,7 @@ struct SessionStoreTests {
         let store = SessionStore()
         let started = Date(timeIntervalSince1970: 1_700_000_000)
         store.beginPipeline()
-        store.begin(pair: LanguagePair.all[1], isReversed: false, at: started)
+        store.begin(pair: Self.spanish, at: started)
         store.heard(pipelineID: 1, text: "Hola", displayID: 1)
         store.translated(pipelineID: 1, text: "Hello")
         store.endCurrent(at: started.addingTimeInterval(30))
@@ -82,7 +85,7 @@ struct SessionStoreTests {
         let session = store.sessions[0]
         #expect(session.startedAt == started)
         #expect(session.endedAt == started.addingTimeInterval(30))
-        #expect(session.pair == LanguagePair.all[1])
+        #expect(session.pair == Self.spanish)
         #expect(session.languagePairLabel == "Spanish → English")
         #expect(session.lines.map(\.source) == ["Hola"])
         #expect(session.shareText.contains("Hola"))
@@ -93,42 +96,41 @@ struct SessionStoreTests {
     @Test func resumeAfterAPairOrDirectionChangeStartsANewSession() {
         let store = SessionStore()
         store.beginPipeline()
-        store.begin(pair: LanguagePair.all[0], isReversed: false, at: Date(timeIntervalSince1970: 100))
+        store.begin(pair: Self.thai, at: Date(timeIntervalSince1970: 100))
         store.heard(pipelineID: 1, text: "หนึ่ง", displayID: 1)
         store.translated(pipelineID: 1, text: "First.")
 
         // An interruption leaves the session open. Resume starts another pipeline.
         store.beginPipeline()
-        store.begin(pair: LanguagePair.all[0], isReversed: false, at: Date(timeIntervalSince1970: 150))
+        store.begin(pair: Self.thai, at: Date(timeIntervalSince1970: 150))
         #expect(store.sessions.count == 1)
         #expect(store.current?.id == store.sessions[0].id)
 
         store.beginPipeline()
-        store.begin(pair: LanguagePair.all[1], isReversed: false, at: Date(timeIntervalSince1970: 200))
+        store.begin(pair: Self.spanish, at: Date(timeIntervalSince1970: 200))
         store.heard(pipelineID: 1, text: "Hola", displayID: 2)
         store.translated(pipelineID: 1, text: "Hello")
 
         #expect(store.sessions.count == 2)
         #expect(store.sessions[0].endedAt == Date(timeIntervalSince1970: 200))
-        #expect(store.sessions[0].pair == LanguagePair.all[0])
+        #expect(store.sessions[0].pair == Self.thai)
         #expect(store.sessions[0].lines.map(\.source) == ["หนึ่ง"])
         #expect(store.sessions[1].isOpen)
-        #expect(store.sessions[1].pair == LanguagePair.all[1])
-        #expect(store.sessions[1].isReversed == false)
+        #expect(store.sessions[1].pair == Self.spanish)
         #expect(store.sessions[1].languagePairLabel == "Spanish → English")
         #expect(store.sessions[1].lines.map(\.source) == ["Hola"])
         #expect(store.sessions[1].shareText.contains("Spanish → English"))
         #expect(!store.sessions[1].shareText.contains("Thai"))
 
         store.beginPipeline()
-        store.begin(pair: LanguagePair.all[1], isReversed: true, at: Date(timeIntervalSince1970: 300))
+        store.begin(pair: Self.spanish.swapped, at: Date(timeIntervalSince1970: 300))
         store.heard(pipelineID: 1, text: "Hello", displayID: 3)
 
         #expect(store.sessions.count == 3)
         #expect(store.sessions[1].endedAt == Date(timeIntervalSince1970: 300))
         #expect(store.sessions[1].lines.map(\.source) == ["Hola"])
         #expect(store.sessions[2].isOpen)
-        #expect(store.sessions[2].isReversed)
+        #expect(store.sessions[2].pair == Self.spanish.swapped)
         #expect(store.sessions[2].languagePairLabel == "English → Spanish")
         #expect(store.sessions[2].lines.map(\.source) == ["Hello"])
         #expect(store.sessions[2].shareText.contains("English → Spanish"))
@@ -136,7 +138,7 @@ struct SessionStoreTests {
 
     @Test func aFreshStoreHasNoSessions() {
         let first = SessionStore()
-        first.begin(pair: LanguagePair.all[0], isReversed: false)
+        first.begin(pair: Self.thai)
         first.heard(pipelineID: 1, text: "kept only here", displayID: 1)
         #expect(!first.sessions.isEmpty)
 
@@ -216,7 +218,6 @@ struct SessionModelTests {
         let session = try #require(model.sessions.current)
         #expect(session.startedAt >= before.addingTimeInterval(-1))
         #expect(session.pair == model.pair)
-        #expect(session.isReversed == model.isReversed)
         #expect(session.languagePairLabel == "\(model.source.name) → \(model.target.name)")
         #expect(!session.lines.isEmpty)
         model.stop()

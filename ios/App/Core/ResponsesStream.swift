@@ -6,7 +6,6 @@ enum TranslationFailure: Error, Equatable, LocalizedError {
     case refused(status: Int, detail: String)
     case streamEndedEarly
     case offline(String)
-    case notInstalled(Language, Language)
 
     var errorDescription: String? {
         switch self {
@@ -20,8 +19,6 @@ enum TranslationFailure: Error, Equatable, LocalizedError {
             "The connection closed before the translation was complete."
         case .offline(let detail):
             "Could not reach OpenAI. \(detail)"
-        case .notInstalled(let source, let target):
-            "Apple Translation is not downloaded for \(source.name) to \(target.name)."
         }
     }
 

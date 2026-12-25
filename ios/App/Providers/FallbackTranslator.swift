@@ -20,7 +20,12 @@ actor FallbackTranslator: Translator {
         do {
             try await primary.prepare(from: source, to: target)
         } catch {
-            do { try await backup.prepare(from: source, to: target) } catch _ { throw error }
+            try Self.rethrowCancellation(error)
+            let failure = error
+            do { try await backup.prepare(from: source, to: target) } catch {
+                try Self.rethrowCancellation(error)
+                throw NoTranslator(primary: failure, backup: error)
+            }
         }
     }
 
@@ -51,8 +56,9 @@ actor FallbackTranslator: Translator {
                 }
                 return
             } catch {
+                try Self.rethrowCancellation(error)
                 // Starting over after text was shown or spoken would repeat it.
-                if hasText || Task.isCancelled { throw error }
+                if hasText { throw error }
                 if error as? TranslationFailure == .usageLimit { pausedUntil = uptime() + pause }
                 failure = error
             }
@@ -65,9 +71,21 @@ actor FallbackTranslator: Translator {
                     yield(event)
                 }
             }
-        } catch _ as TranslationFailure {
-            // The backup is not downloaded. The first problem is the one worth reporting.
-            throw failure
+        } catch {
+            try Self.rethrowCancellation(error)
+            throw NoTranslator(primary: failure, backup: error)
         }
     }
+
+    /// Being stopped is not a failure. A stopped request can also report it as a network error.
+    private static func rethrowCancellation(_ error: any Error) throws {
+        if Task.isCancelled || error is CancellationError { throw CancellationError() }
+    }
+}
+
+/// Neither translator works. Both reasons matter, because solving either one is enough.
+struct NoTranslator: Error, LocalizedError {
+    let primary: any Error
+    let backup: any Error
+    var errorDescription: String? { "\(primary.localizedDescription) \(backup.localizedDescription)" }
 }

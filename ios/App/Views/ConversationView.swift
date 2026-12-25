@@ -56,30 +56,36 @@ private struct DirectionPicker: View {
 
     var body: some View {
         @Bindable var model = model
-        VStack(spacing: 10) {
-            Picker("Languages", selection: $model.pair) {
-                ForEach(LanguagePair.all) { Text($0.name).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            HStack {
-                language("They speak", model.source)
-                Button("Swap direction", systemImage: "arrow.left.arrow.right") { model.isReversed.toggle() }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.circle)
-                language("You hear", model.target)
-            }
+        HStack {
+            menu("They speak", $model.source)
+            Button("Swap direction", systemImage: "arrow.left.arrow.right") { model.pair = model.pair.swapped }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.circle)
+            menu("You hear", $model.target)
         }
         .padding(.top, 8)
     }
 
-    private func language(_ caption: String, _ language: Language) -> some View {
-        VStack(spacing: 2) {
-            Text(caption).font(.caption).foregroundStyle(.secondary)
-            Text(language.name).font(.title3.weight(.semibold))
+    private func menu(_ caption: String, _ language: Binding<Language>) -> some View {
+        Menu {
+            Picker(caption, selection: language) {
+                ForEach(Language.allCases) { Text($0.name).tag($0) }
+            }
+        } label: {
+            VStack(spacing: 2) {
+                Text(caption).font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 4) {
+                    Text(language.wrappedValue.name).font(.title3.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .contentShape(.rect)
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
+        .accessibilityLabel(caption)
+        .accessibilityValue(language.wrappedValue.name)
     }
 }
 
@@ -157,8 +163,16 @@ private struct SetupCard: View {
                     .padding(12)
                     .background(.background, in: .rect(cornerRadius: 14))
             }
+            if showsOffline {
+                OfflineTranslationRow(pair: model.pair)
+                    .font(.subheadline)
+                    .padding(12)
+                    .background(.background, in: .rect(cornerRadius: 14))
+            }
         }
     }
+
+    private var showsOffline: Bool { model.needsOfflineLanguages && model.offline.needsRow(model.pair) }
 }
 
 struct SpeechModelRow: View {

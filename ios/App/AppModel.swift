@@ -33,8 +33,9 @@ final class AppModel {
         var translation = ""
     }
 
-    let route = AudioRoute()
+    let route: AudioRoute
     let models = SpeechModels()
+    let offline = OfflineLanguages()
     let log = LatencyLog()
     let sessions = SessionStore()
 
@@ -53,16 +54,22 @@ final class AppModel {
     var onTranscriptReset: (() -> Void)?
 
     var pair: LanguagePair { didSet { save(); if pair != oldValue { restart() } } }
-    /// False translates from the pair's first language to its second.
-    var isReversed: Bool { didSet { save(); if isReversed != oldValue { restart() } } }
     var translatorChoice: TranslatorChoice { didSet { save(); if translatorChoice != oldValue { restart() } } }
     var prefersPhoneSpeaker: Bool { didSet { save(); if prefersPhoneSpeaker != oldValue { restart() } } }
     var logsText: Bool { didSet { save() } }
 
-    var source: Language { isReversed ? pair.second : pair.first }
-    var target: Language { isReversed ? pair.first : pair.second }
+    var source: Language {
+        get { pair.first }
+        set { pair = pair.speaking(newValue) }
+    }
+    var target: Language {
+        get { pair.second }
+        set { pair = pair.hearing(newValue) }
+    }
     /// The other person's voice leaves the iPhone while this is true.
     var isRecognizedOnline: Bool { models.mode(for: source) == .server }
+    /// ChatGPT is not chosen or cannot answer, so nothing translates without Apple's languages.
+    var needsOfflineLanguages: Bool { translatorChoice == .apple || account == nil }
     var isActive: Bool { state != .stopped }
 
     private let auth: ChatGPTAuth
@@ -76,11 +83,11 @@ final class AppModel {
     /// Line IDs keep growing across restarts, while each pipeline counts from 1.
     private var live = LiveTranscript()
 
-    init() {
+    init(route: AudioRoute = AudioRoute()) {
+        self.route = route
         auth = ChatGPTAuth()
         chatGPT = ChatGPTTranslator(auth: auth)
-        pair = LanguagePair.all.first { $0.id == UserDefaults.standard.string(forKey: "pair") } ?? LanguagePair.all[0]
-        isReversed = defaults.bool(forKey: "reversed")
+        pair = LanguagePair(savedIn: .standard)
         translatorChoice = defaults.string(forKey: "translator").flatMap(TranslatorChoice.init) ?? .chatGPT
         prefersPhoneSpeaker = defaults.bool(forKey: "phoneSpeaker")
         logsText = defaults.bool(forKey: "logText")
@@ -90,8 +97,7 @@ final class AppModel {
     }
 
     private func save() {
-        defaults.set(pair.id, forKey: "pair")
-        defaults.set(isReversed, forKey: "reversed")
+        pair.save(in: defaults)
         defaults.set(translatorChoice.rawValue, forKey: "translator")
         defaults.set(prefersPhoneSpeaker, forKey: "phoneSpeaker")
         defaults.set(logsText, forKey: "logText")
@@ -101,6 +107,7 @@ final class AppModel {
         account = await auth.account()
         await models.check(pair.first)
         await models.check(pair.second)
+        await offline.check(pair)
     }
 
     func dismissNotice() { notice = nil }
@@ -138,7 +145,7 @@ final class AppModel {
     /// Starts a fresh session without stopping the microphone. The previous one stays in the list.
     func startNewSession() {
         guard state == .starting || state == .running else { return }
-        sessions.split(pair: pair, isReversed: isReversed)
+        sessions.split(pair: pair)
         live.clear()
         publishLive()
         notifyTranscriptReset()
@@ -165,7 +172,7 @@ final class AppModel {
             state = .running
             live.beginPipeline()
             sessions.beginPipeline()
-            sessions.begin(pair: pair, isReversed: isReversed)
+            sessions.begin(pair: pair)
             var run = pipeline.details
             run["kind"] = "iphone"
             for try await event in pipeline.run(audio: audio, from: source, to: target) {
@@ -205,8 +212,8 @@ final class AppModel {
         guard let recognition = models.mode(for: source) else {
             throw SpeechModelProblem(source, models.status[source] == .unsupported ? .unsupported : .notInstalled)
         }
-        let translator: any Translator = translatorChoice == .apple ? AppleTranslator()
-            : FallbackTranslator(chatGPT, backup: AppleTranslator())
+        let translator: any Translator = translatorChoice == .apple ? appleTranslator()
+            : FallbackTranslator(chatGPT, backup: appleTranslator())
         try await translator.prepare(from: source, to: target)
         try Task.checkCancellation()
         modelDescription = await chatGPT.modelDescription
@@ -226,6 +233,17 @@ final class AppModel {
             throw CancellationError()
         }
         return (pipeline, audio)
+    }
+
+    private func appleTranslator() -> AppleTranslator {
+        AppleTranslator { [offline] source, target in
+            guard let pair = LanguagePair(source, target) else { return }
+            Task { @MainActor in
+                offline.reportMissing(pair)
+                // Forgets the report if iOS lists the pair as missing too, so that a later download counts.
+                await offline.check(pair)
+            }
+        }
     }
 
     struct SetupError: Error, LocalizedError {
@@ -270,6 +288,32 @@ final class AppModel {
                 notice = "Could not write the latency log. \(error.localizedDescription)"
             }
         }
+    }
+
+    // MARK: Language check
+
+    /// The engines of a conversation, with ChatGPT checked next to Apple rather than instead of it.
+    func languageChecker() -> LanguageChecker {
+        LanguageChecker(recognize: { [models] audio, language in
+            // Online recognition needs it, and this may run before the first conversation asked.
+            _ = await Self.requestSpeechPermission()
+            try Task.checkCancellation()
+            do { return try await MicTest.recognize(audio, language) } catch {
+                if let problem = SpeechModelProblem(error, language) { await models.reportMissing(problem) }
+                throw error
+            }
+        }, translators: [appleTranslator()] + (account == nil ? [] : [chatGPT])) { @MainActor [route, voice, prefersPhoneSpeaker] text, language in
+            // On the main actor, so that no cancellation fits between this and turning audio on.
+            try Task.checkCancellation()
+            try route.activate(.phoneMic, preferPhoneSpeaker: prefersPhoneSpeaker)
+            for try await _ in voice.speak(text, language: language) {}
+            try Task.checkCancellation()
+        }
+    }
+
+    /// A cancelled check can end after the next conversation has started, which then owns the audio.
+    func languageCheckEnded() {
+        if !isActive { route.deactivate() }
     }
 
     // MARK: Interruptions

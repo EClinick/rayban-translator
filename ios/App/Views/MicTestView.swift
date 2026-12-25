@@ -10,7 +10,7 @@ struct MicTestView: View {
         List {
             Section {
                 Picker("Spoken language", selection: $test.language) {
-                    ForEach(MicTest.languages) { Text($0.name).tag($0) }
+                    ForEach(Language.allCases) { Text($0.name).tag($0) }
                 }
                 .disabled(test.active != nil)
                 Text(MicTest.passage(test.language)).font(.title3)

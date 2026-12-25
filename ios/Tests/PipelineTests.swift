@@ -109,6 +109,23 @@ struct PipelineTests {
         #expect(started)
     }
 
+    @Test(arguments: Language.allCases)
+    func everyLanguageIsComplete(_ language: Language) throws {
+        #expect(language.locale.language.languageCode?.identifier == language.rawValue)
+        #expect(language.locale.region != nil)
+        #expect(Language.allCases.filter { $0.name == language.name || $0.promptName == language.promptName } == [language])
+        let voice = try #require(SystemVoice.voice(for: language))
+        #expect(voice.language.hasPrefix(language.rawValue + "-"))
+        if language.needsExactRegion { #expect(voice.language == language.locale.identifier(.bcp47)) }
+        #expect(!SystemVoice.warmUp(language).isEmpty)
+        #expect(MicTest.wordCount(MicTest.passage(language), language: language) > 15)
+    }
+
+    @Test func theLanguagesAreTheTwelveAgreed() {
+        #expect(Set(Language.allCases.map { $0.locale.identifier(.bcp47) }) == [
+            "en-US", "th-TH", "ja-JP", "zh-CN", "es-MX", "fr-FR", "it-IT", "ko-KR", "vi-VN", "id-ID", "de-DE", "pt-BR"])
+    }
+
     @Test func thaiWordsAreCounted() {
         #expect(MicTest.wordCount("วันนี้อากาศดีมาก") >= 3)
         #expect(MicTest.wordCount("") == 0)

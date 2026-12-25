@@ -7,13 +7,10 @@ struct ConversationSession: Identifiable, Equatable {
     let startedAt: Date
     var endedAt: Date?
     let pair: LanguagePair
-    let isReversed: Bool
     var lines: [AppModel.Line]
 
-    var source: Language { isReversed ? pair.second : pair.first }
-    var target: Language { isReversed ? pair.first : pair.second }
     var isOpen: Bool { endedAt == nil }
-    var languagePairLabel: String { "\(source.name) → \(target.name)" }
+    var languagePairLabel: String { "\(pair.first.name) → \(pair.second.name)" }
 
     var shareText: String {
         var parts = [
@@ -47,15 +44,15 @@ final class SessionStore {
 
     func beginPipeline() { run += 1 }
 
-    func begin(pair: LanguagePair, isReversed: Bool, at date: Date = .now) {
-        // Resume after an interruption reuses the open session only while the pair and direction match.
+    func begin(pair: LanguagePair, at date: Date = .now) {
+        // Resume after an interruption reuses the open session only while the pair matches, direction included.
         // The picker and Swap stay enabled while paused, and restart() does not run then.
-        if let open = current, open.pair != pair || open.isReversed != isReversed {
+        if let open = current, open.pair != pair {
             endCurrent(at: date)
         }
         guard current == nil else { return }
         sessions.append(ConversationSession(
-            id: UUID(), startedAt: date, pair: pair, isReversed: isReversed, lines: []))
+            id: UUID(), startedAt: date, pair: pair, lines: []))
     }
 
     func heard(pipelineID: Int, text: String, displayID: Int) {
@@ -77,9 +74,9 @@ final class SessionStore {
     }
 
     /// Closes the open session and opens a new one. The microphone is not involved.
-    func split(pair: LanguagePair, isReversed: Bool, at date: Date = .now) {
+    func split(pair: LanguagePair, at date: Date = .now) {
         endCurrent(at: date)
-        begin(pair: pair, isReversed: isReversed, at: date)
+        begin(pair: pair, at: date)
     }
 
     func endCurrent(at date: Date = .now) {

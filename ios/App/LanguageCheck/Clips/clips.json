@@ -1,0 +1,14 @@
+{
+  "en": { "voice": "Samantha", "text": "Excuse me, where is the train station? I would like to buy a ticket." },
+  "fr": { "voice": "Thomas", "text": "Excusez-moi, où est la gare ? Je voudrais acheter un billet." },
+  "de": { "voice": "Anna", "text": "Entschuldigung, wo ist der Bahnhof? Ich möchte eine Fahrkarte kaufen." },
+  "id": { "voice": "Damayanti", "text": "Permisi, di mana stasiun kereta? Saya ingin membeli tiket." },
+  "it": { "voice": "Alice", "text": "Mi scusi, dov'è la stazione? Vorrei comprare un biglietto." },
+  "ja": { "voice": "Kyoko", "text": "すみません、駅はどこですか？切符を買いたいです。" },
+  "ko": { "voice": "Yuna", "text": "실례합니다. 기차역이 어디예요? 표를 사고 싶어요." },
+  "zh": { "voice": "Tingting", "text": "请问，火车站在哪里？我想买一张票。" },
+  "pt": { "voice": "Luciana", "text": "Com licença, onde fica a estação de trem? Eu gostaria de comprar uma passagem." },
+  "es": { "voice": "Paulina", "text": "Disculpe, ¿dónde está la estación de tren? Quisiera comprar un boleto." },
+  "th": { "voice": "Kanya", "text": "ขอโทษค่ะ สถานีรถไฟอยู่ที่ไหนคะ ฉันอยากซื้อตั๋ว" },
+  "vi": { "voice": "Linh", "text": "Xin lỗi, ga tàu ở đâu? Tôi muốn mua một vé." }
+}
