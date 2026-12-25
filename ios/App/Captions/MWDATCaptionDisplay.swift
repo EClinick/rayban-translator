@@ -2,8 +2,9 @@ import Foundation
 import MWDATCore
 import MWDATDisplay
 
-/// Captions on Meta Ray-Ban Display through Meta's Wearables Device Access Toolkit. This is the
-/// only file that uses it. It leaves SwiftUI out, because both define `Text`.
+/// Captions on Meta Ray-Ban Display through Meta's Wearables Device Access Toolkit. Only this
+/// file uses it, apart from the Debug-only `SimulatedGlasses`. It leaves SwiftUI out, because both
+/// define `Text`.
 @MainActor
 final class MWDATCaptionDisplay: CaptionDisplay {
     var onEvent: ((CaptionLifecycle.Event) -> Void)?
@@ -69,10 +70,17 @@ final class MWDATCaptionDisplay: CaptionDisplay {
         do {
             // The second form is for a connection that the user starts in Meta AI instead of here.
             return try await wearables.handleUrl(url) { request in
-                Task { try? await request.continueRegistration() }
+                Task { await self.finishRegistration { try await request.continueRegistration() } }
             }
         } catch {
             throw CaptionProblem(sentence(error))
+        }
+    }
+
+    /// The toolkit reports success through its registration state, but only throws a failure.
+    func finishRegistration(_ finish: () async throws -> Void) async {
+        do { try await finish() } catch {
+            onEvent?(.registrationFailed("Connecting from Meta AI did not work. \(sentence(error))"))
         }
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import MWDATCore
 import MWDATMockDevice
 import Testing
 @testable import RayBanTranslator
@@ -20,6 +21,16 @@ struct MWDATCaptionDisplayTests {
         #expect(try await handle("raybantranslator://?metaWearablesAction=unregister"))
         // An answer without its values is still Meta's, and the user hears about it.
         await #expect(throws: CaptionProblem.self) { try await handle("raybantranslator://?metaWearablesAction=register") }
+    }
+
+    @Test func aFailedConnectionFromMetaAIIsExplained() async {
+        let display = MWDATCaptionDisplay()
+        let captions = CaptionController(display: display, defaults: UserDefaults(suiteName: "captions-\(UUID().uuidString)")!)
+        await display.finishRegistration {}
+        #expect(captions.problem == nil)
+        await display.finishRegistration { throw RegistrationRequestError.networkUnavailable }
+        #expect(captions.problem == "Connecting from Meta AI did not work. \(RegistrationRequestError.networkUnavailable.description)")
+        #expect(captions.lifecycle == CaptionLifecycle())
     }
 
     @Test func captionsFollowTheGlasses() async throws {

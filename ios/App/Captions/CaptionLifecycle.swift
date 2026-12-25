@@ -34,6 +34,8 @@ struct CaptionLifecycle: Equatable, Sendable {
         case enabled(Bool)
         case translating(Bool)
         case registration(Registration)
+        /// Connecting from inside Meta AI did not work. Changes nothing here, but the user should know.
+        case registrationFailed(String)
         case glasses(Glasses)
         case opened
         case paused
@@ -93,6 +95,8 @@ struct CaptionLifecycle: Equatable, Sendable {
             if session == .opening || session == .showing { session = .paused }
         case .ended(let error):
             return ended(error)
+        case .registrationFailed:
+            break
         case .provedStable:
             failures = 0
         case .retryDue:

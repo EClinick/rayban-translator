@@ -87,6 +87,7 @@ final class CaptionController {
     }
 
     func handle(_ url: URL) async {
+        problem = nil
         do { _ = try await display.handle(url) } catch { problem = error.localizedDescription }
     }
 
@@ -226,6 +227,7 @@ final class CaptionController {
             // Connecting is how the user asks for captions, so the first time turns them on.
             if defaults.object(forKey: Key.enabled) == nil { setEnabled(true) }
         }
+        if case .registrationFailed(let reason) = event { problem = reason }
     }
 
     private func after(_ delay: Duration, _ event: CaptionLifecycle.Event) {

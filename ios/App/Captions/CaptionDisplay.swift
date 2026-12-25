@@ -4,8 +4,8 @@ import Foundation
 /// else runs without Meta's SDK.
 @MainActor
 protocol CaptionDisplay: AnyObject {
-    /// Reports registration, the glasses and the session: `.registration`, `.glasses`, `.opened`,
-    /// `.paused` and `.ended`.
+    /// Reports registration, the glasses and the session: `.registration`, `.registrationFailed`,
+    /// `.glasses`, `.opened`, `.paused` and `.ended`.
     var onEvent: ((CaptionLifecycle.Event) -> Void)? { get set }
 
     /// Starts watching for registration and glasses. Does nothing the second time.
