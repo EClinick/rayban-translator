@@ -92,8 +92,12 @@ final class CaptionController {
     }
 
     func handle(_ url: URL) async {
+        let previous = problem
         problem = nil
-        do { _ = try await display.handle(url) } catch { problem = error.localizedDescription }
+        do {
+            // Another app's URL says nothing about Meta AI. A problem reported meanwhile is newer.
+            if try await !display.handle(url) { problem = problem ?? previous }
+        } catch { problem = error.localizedDescription }
     }
 
     func showAgain() { handle(.showAgain) }

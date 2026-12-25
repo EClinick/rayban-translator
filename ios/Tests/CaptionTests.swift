@@ -247,7 +247,8 @@ private final class FakeDisplay: CaptionDisplay {
     func activate() { isActive = true }
     func register() async throws { onEvent?(.registration(.registered)) }
     func unregister() async throws { onEvent?(.registration(.notRegistered)) }
-    func handle(_ url: URL) async throws -> Bool { true }
+    var answer: () -> Bool = { true }
+    func handle(_ url: URL) async throws -> Bool { answer() }
     func open() {
         opened += 1
         if behavior == .refusesToOpen { onEvent?(.ended(error: "Refused.")) } else { onEvent?(.opened) }
@@ -327,6 +328,26 @@ struct CaptionControllerTests {
         await captions.connect()
         #expect(captions.isEnabled)
         #expect(CaptionController(display: FakeDisplay(), defaults: defaults).isEnabled)
+    }
+
+    @Test func onlyAnAnswerFromMetaAIClearsAProblem() async throws {
+        let captions = controller()
+        let url = try #require(URL(string: "raybantranslator://"))
+        display.onEvent?(.registrationFailed("Old."))
+        display.answer = { false }
+        await captions.handle(url)
+        #expect(captions.problem == "Old.")
+        for isMetas in [true, false] {
+            display.answer = { [display] in
+                display.onEvent?(.registrationFailed("New \(isMetas)."))
+                return isMetas
+            }
+            await captions.handle(url)
+            #expect(captions.problem == "New \(isMetas).")
+        }
+        display.answer = { true }
+        await captions.handle(url)
+        #expect(captions.problem == nil)
     }
 
     @Test func aPhraseIsShownWholeAndTimed() async throws {
