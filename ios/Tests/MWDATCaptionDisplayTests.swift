@@ -121,6 +121,26 @@ struct MWDATCaptionDisplayTests {
         }
     }
 
+    @Test func disconnectingWhileMockGlassesTurnOnWins() async throws {
+        let defaults = UserDefaults(suiteName: "captions-\(UUID().uuidString)")!
+        let model = AppModel(captions: CaptionController(display: MWDATCaptionDisplay(), defaults: defaults))
+        // Both wait for the main actor, so the second runs as soon as the first starts waiting.
+        let turningOn = Task { await model.simulatedGlasses.setOn(true) }
+        let disconnecting = Task {
+            #expect(model.simulatedGlasses.isChanging)
+            #expect(!model.simulatedGlasses.isOn)
+            await model.disconnectFromMetaAI()
+        }
+        await disconnecting.value
+        await turningOn.value
+        #expect(!model.simulatedGlasses.isOn)
+        #expect(!model.simulatedGlasses.isChanging)
+        #expect(model.simulatedGlasses.glasses == nil)
+        #expect(!MockDeviceKit.shared.isEnabled)
+        #expect(!model.captions.isEnabled)
+        try await wait("not connected any more") { !model.captions.isRegistered }
+    }
+
     @Test func captionsFollowTheGlasses() async throws {
         let defaults = UserDefaults(suiteName: "captions-\(UUID().uuidString)")!
         let captions = CaptionController(display: MWDATCaptionDisplay(), defaults: defaults)

@@ -16,13 +16,20 @@ final class SimulatedGlasses {
     private(set) var glasses: (any MockGlasses)?
 
     @ObservationIgnored private let captions: CaptionController
+    /// The latest request, which can come while an earlier one is still being carried out.
+    @ObservationIgnored private var wantsOn = false
 
     init(captions: CaptionController) { self.captions = captions }
 
     func setOn(_ isOn: Bool) async {
-        guard isOn != self.isOn, !isChanging else { return }
+        wantsOn = isOn
+        guard !isChanging else { return }
         isChanging = true
         defer { isChanging = false }
+        while wantsOn != self.isOn { await change(to: wantsOn) }
+    }
+
+    private func change(to isOn: Bool) async {
         problem = nil
         if isOn {
             // The toolkit has to run before it can switch to simulated glasses.
@@ -41,6 +48,7 @@ final class SimulatedGlasses {
                 problem = error.localizedDescription
                 await MockDeviceKit.shared.disable()
                 captions.stopSimulating()
+                wantsOn = false
                 return
             }
             (isFolded, isDisconnected) = (false, false)
