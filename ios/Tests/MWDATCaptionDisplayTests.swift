@@ -124,6 +124,16 @@ struct MWDATCaptionDisplayTests {
     @Test func disconnectingWhileMockGlassesTurnOnWins() async throws {
         let defaults = UserDefaults(suiteName: "captions-\(UUID().uuidString)")!
         let model = AppModel(captions: CaptionController(display: MWDATCaptionDisplay(), defaults: defaults))
+        @MainActor final class Seen { var published = false }
+        let seen = Seen()
+        withObservationTracking {
+            _ = (model.simulatedGlasses.glasses, model.simulatedGlasses.isOn)
+        } onChange: {
+            // Runs once the change is made and the main actor is free again, as SwiftUI would.
+            Task { @MainActor in
+                seen.published = model.simulatedGlasses.glasses != nil || model.simulatedGlasses.isOn
+            }
+        }
         // Both wait for the main actor, so the second runs as soon as the first starts waiting.
         let turningOn = Task { await model.simulatedGlasses.setOn(true) }
         let disconnecting = Task {
@@ -133,12 +143,27 @@ struct MWDATCaptionDisplayTests {
         }
         await disconnecting.value
         await turningOn.value
+        #expect(!seen.published)
         #expect(!model.simulatedGlasses.isOn)
         #expect(!model.simulatedGlasses.isChanging)
         #expect(model.simulatedGlasses.glasses == nil)
         #expect(!MockDeviceKit.shared.isEnabled)
         #expect(!model.captions.isEnabled)
         try await wait("not connected any more") { !model.captions.isRegistered }
+    }
+
+    @Test(arguments: [false, true]) func mockGlassesThatCannotTurnOnSayWhyOnlyIfWanted(isWanted: Bool) async throws {
+        let defaults = UserDefaults(suiteName: "captions-\(UUID().uuidString)")!
+        let captions = CaptionController(display: MWDATCaptionDisplay(), defaults: defaults)
+        let simulated = SimulatedGlasses(captions: captions) { throw MockDeviceKitError.notEnabled }
+        let turningOn = Task { await simulated.setOn(true) }
+        let turningOff = Task { if !isWanted { await simulated.setOn(false) } }
+        await turningOff.value
+        await turningOn.value
+        #expect((simulated.problem != nil) == isWanted)
+        #expect(!simulated.isOn)
+        #expect(simulated.glasses == nil)
+        #expect(!MockDeviceKit.shared.isEnabled)
     }
 
     @Test func captionsFollowTheGlasses() async throws {

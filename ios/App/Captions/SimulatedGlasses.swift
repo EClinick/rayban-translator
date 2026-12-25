@@ -19,7 +19,14 @@ final class SimulatedGlasses {
     /// The latest request, which can come while an earlier one is still being carried out.
     @ObservationIgnored private var wantsOn = false
 
-    init(captions: CaptionController) { self.captions = captions }
+    @ObservationIgnored private let pair: @Sendable () throws -> any MockGlasses
+
+    init(captions: CaptionController, pair: @escaping @Sendable () throws -> any MockGlasses = {
+        try MockDeviceKit.shared.pairGlasses(model: .metaRayBanDisplay)
+    }) {
+        self.captions = captions
+        self.pair = pair
+    }
 
     func setOn(_ isOn: Bool) async {
         wantsOn = isOn
@@ -36,29 +43,31 @@ final class SimulatedGlasses {
             captions.startSimulating()
             do {
                 // Takes a second or more the first time.
-                glasses = try await Task.detached {
+                let glasses = try await Task.detached { [pair] in
                     MockDeviceKit.shared.enable()
-                    let glasses = try MockDeviceKit.shared.pairGlasses(model: .metaRayBanDisplay)
+                    let glasses = try pair()
                     glasses.powerOn()
                     glasses.unfold()
                     glasses.don()
                     return glasses
                 }.value
+                if wantsOn {
+                    self.glasses = glasses
+                    (isFolded, isDisconnected) = (false, false)
+                    self.isOn = true
+                    return
+                }
             } catch {
-                problem = error.localizedDescription
-                await MockDeviceKit.shared.disable()
-                captions.stopSimulating()
+                if wantsOn { problem = error.localizedDescription }
                 wantsOn = false
-                return
             }
-            (isFolded, isDisconnected) = (false, false)
-        } else {
-            // Also ends the simulated connection, so there is no need to unregister, which can fail.
-            await MockDeviceKit.shared.disable()
-            captions.stopSimulating()
-            glasses = nil
         }
-        self.isOn = isOn
+        // Turned off, failed, or not wanted any more.
+        // Also ends the simulated connection, so there is no need to unregister, which can fail.
+        await MockDeviceKit.shared.disable()
+        captions.stopSimulating()
+        glasses = nil
+        self.isOn = false
     }
 
     func setFolded(_ isFolded: Bool) {
