@@ -19,7 +19,7 @@ final class CaptionController {
 
     private(set) var lifecycle = CaptionLifecycle()
     /// Why connecting to Meta AI failed.
-    private(set) var problem: String?
+    private(set) var problem: String? { didSet { problemChanges += 1 } }
     var showsSource: Bool { didSet { defaults.set(showsSource, forKey: Key.source); refresh() } }
 
     var isEnabled: Bool { lifecycle.isEnabled }
@@ -37,6 +37,8 @@ final class CaptionController {
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     /// Simulated glasses must not change what is saved for real ones.
     @ObservationIgnored private var isSimulated = false
+    /// Tells whether a problem was reported or cleared while something else was waiting.
+    @ObservationIgnored private var problemChanges = 0
     @ObservationIgnored private var throttle: CaptionThrottle
     @ObservationIgnored private var phrases: [CaptionPhrase] = []
     @ObservationIgnored private var changedAt: TimeInterval?
@@ -106,11 +108,10 @@ final class CaptionController {
     }
 
     func handle(_ url: URL) async {
-        let previous = problem
-        problem = nil
+        let changes = problemChanges
         do {
             // Another app's URL says nothing about Meta AI. A problem reported meanwhile is newer.
-            if try await !display.handle(url) { problem = problem ?? previous }
+            if try await display.handle(url), problemChanges == changes { problem = nil }
         } catch { problem = error.localizedDescription }
     }
 

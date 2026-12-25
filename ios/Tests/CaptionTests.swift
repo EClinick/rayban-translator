@@ -348,6 +348,14 @@ struct CaptionControllerTests {
         display.answer = { true }
         await captions.handle(url)
         #expect(captions.problem == nil)
+        // Connecting meanwhile solves the problem, so it must not come back.
+        display.onEvent?(.registrationFailed("Solved."))
+        display.answer = { [display] in
+            display.onEvent?(.registration(.registered))
+            return false
+        }
+        await captions.handle(url)
+        #expect(captions.problem == nil)
     }
 
     @Test(arguments: [nil, true, false]) func simulatedGlassesDoNotChangeTheSavedChoice(saved: Bool?) {
