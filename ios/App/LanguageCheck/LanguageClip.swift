@@ -15,16 +15,22 @@ struct LanguageClip: Sendable {
 
     private struct Entry: Decodable { let text: String }
 
-    private static let folder = Bundle.main.url(forResource: "Clips", withExtension: nil)
-    private static let entries: [String: Entry] = {
-        guard let file = folder?.appending(path: "clips.json"), let data = try? Data(contentsOf: file) else { return [:] }
-        return (try? JSONDecoder().decode([String: Entry].self, from: data)) ?? [:]
-    }()
+    static let folder = Bundle.main.url(forResource: "Clips", withExtension: nil)
 
-    static func text(_ language: Language) -> String { entries[language.rawValue]?.text ?? MicTest.passage(language) }
+    struct NoSentence: Error, LocalizedError {
+        let language: Language
+        var errorDescription: String? { "The app has no test sentence for \(language.name)." }
+    }
+
+    static func text(_ language: Language, in file: URL? = folder?.appending(path: "clips.json")) throws -> String {
+        guard let file else { throw NoSentence(language: language) }
+        let entries = try JSONDecoder().decode([String: Entry].self, from: Data(contentsOf: file))
+        guard let entry = entries[language.rawValue] else { throw NoSentence(language: language) }
+        return entry.text
+    }
 
     static func load(_ language: Language) async throws -> LanguageClip {
-        let text = text(language)
+        let text = try text(language)
         let file = folder?.appending(path: "\(language.rawValue).m4a")
         let isBundled = file.map { FileManager.default.fileExists(atPath: $0.path()) } ?? false
         var audio = if isBundled, let file { try read(file) } else { try await SystemVoice.synthesize(text, language: language) }

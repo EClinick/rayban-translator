@@ -18,9 +18,9 @@ private struct Echo: Translator {
 struct LanguageCheckTests {
     private func checker(hears: String? = nil, _ translators: [any Translator] = [Echo()]) -> LanguageChecker {
         LanguageChecker(
-            clip: { LanguageClip(text: LanguageClip.text($0), audio: AudioChunk(samples: [0], sampleRate: 16_000, endTime: 0),
+            clip: { LanguageClip(text: try LanguageClip.text($0), audio: AudioChunk(samples: [0], sampleRate: 16_000, endTime: 0),
                                  source: .bundled) },
-            recognize: { _, language in MicTest.Heard(text: hears ?? LanguageClip.text(language)) },
+            recognize: { _, language in MicTest.Heard(text: try hears ?? LanguageClip.text(language)) },
             translators: translators, speak: { _, _ in })
     }
 
@@ -34,8 +34,8 @@ struct LanguageCheckTests {
         let steps = try await steps(checker([Echo(), Echo(name: "other")]), .chinese)
         #expect(steps.map(\.kind) == [.clip, .recognition, .toEnglish, .fromEnglish, .toEnglish, .fromEnglish, .voice])
         #expect(steps.allSatisfy { $0.passed && $0.error == nil })
-        #expect(steps[2].text == "en: \(LanguageClip.text(.chinese))")
-        #expect(steps[3].text == "zh: en: \(LanguageClip.text(.chinese))")
+        #expect(try steps[2].text == "en: \(LanguageClip.text(.chinese))")
+        #expect(try steps[3].text == "zh: en: \(LanguageClip.text(.chinese))")
         #expect(steps.last?.text == steps[3].text)
         #expect(Set(steps.map(\.id)).count == steps.count)
     }
@@ -44,10 +44,37 @@ struct LanguageCheckTests {
         let steps = try await steps(checker(hears: "完全不同", [Echo(failure: .usageLimit)]), .chinese)
         #expect(steps.map(\.passed) == [true, false, false, false, true])
         #expect(steps[1].text == "完全不同")
-        #expect(steps[1].error?.contains(LanguageClip.text(.chinese)) == true)
+        #expect(try steps[1].error?.contains(LanguageClip.text(.chinese)) == true)
         #expect(steps[2].error == TranslationFailure.usageLimit.localizedDescription)
         #expect(steps[2].code?.contains("TranslationFailure") == true)
-        #expect(steps.last?.text == LanguageClip.text(.chinese))
+        #expect(try steps.last?.text == LanguageClip.text(.chinese))
+    }
+
+    @Test func aMissingSentenceIsAFailedStep() async throws {
+        var checker = checker()
+        checker.sentence = { language in
+            guard language == .chinese else { throw LanguageClip.NoSentence(language: language) }
+            return "你好"
+        }
+        let thai = try await steps(checker, .thai)
+        #expect(thai.map(\.kind) == [.clip] && thai.first?.passed == false)
+        #expect(thai.first?.error == LanguageClip.NoSentence(language: .thai).localizedDescription)
+        // Only the way back from English needs the English sentence, and only without a translation.
+        checker.translators = [Echo(failure: .usageLimit)]
+        let chinese = try await steps(checker, .chinese)
+        #expect(chinese.first { $0.kind == .fromEnglish }?.error == LanguageClip.NoSentence(language: .english).localizedDescription)
+    }
+
+    @Test func aDamagedSentenceFileIsAnError() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        #expect(throws: LanguageClip.NoSentence.self) { try LanguageClip.text(.thai, in: nil) }
+        #expect(throws: (any Error).self) { try LanguageClip.text(.thai, in: file) }
+        try Data(#"{"en": {"text": "Hello"}}"#.utf8).write(to: file)
+        #expect(try LanguageClip.text(.english, in: file) == "Hello")
+        #expect(throws: LanguageClip.NoSentence.self) { try LanguageClip.text(.thai, in: file) }
+        try Data("{".utf8).write(to: file)
+        #expect(throws: DecodingError.self) { try LanguageClip.text(.english, in: file) }
     }
 
     @Test func englishNeedsNoTranslation() async throws {
@@ -71,7 +98,7 @@ struct LanguageCheckTests {
 
     @Test(arguments: Language.allCases)
     func everyLanguageHasASentenceAndAudio(_ language: Language) async throws {
-        #expect(LanguageClip.text(language) != MicTest.passage(language))
+        #expect(try LanguageClip.text(language) != MicTest.passage(language))
         let clip = try await LanguageClip.load(language)
         let seconds = Double(clip.audio.samples.count) / clip.audio.sampleRate
         #expect(seconds > 1.5 && seconds < 9)
@@ -80,7 +107,7 @@ struct LanguageCheckTests {
 
     /// What happens in a build without the recordings.
     @Test func aClipCanBeMadeByTheVoice() async throws {
-        let audio = try await SystemVoice.synthesize(LanguageClip.text(.chinese), language: .chinese)
+        let audio = try await SystemVoice.synthesize(try LanguageClip.text(.chinese), language: .chinese)
         #expect(audio.sampleRate == 16_000 && audio.samples.count > 16_000)
         #expect(!SoundLevel(audio.samples).isNearSilence)
     }
