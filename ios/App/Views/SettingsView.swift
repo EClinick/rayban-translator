@@ -62,6 +62,9 @@ struct SettingsView: View {
                 }
 
                 CaptionSettings(captions: model.captions)
+                #if DEBUG
+                SimulatedGlassesSettings(simulated: model.simulatedGlasses)
+                #endif
 
                 Section {
                     NavigationLink("Three-way microphone test") { MicTestView(route: model.route) }

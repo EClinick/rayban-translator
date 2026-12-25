@@ -31,7 +31,13 @@ targets:
         product: MWDATCore
       - package: MetaWearablesDAT
         product: MWDATDisplay
+      # Meta's simulated glasses, for Debug only. Release leaves the framework out below.
+      - package: MetaWearablesDAT
+        product: MWDATMockDevice
     settings:
+      configs:
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: MWDATMockDevice*
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -74,7 +80,6 @@ targets:
     sources: [Tests]
     dependencies:
       - target: RayBanTranslator
-      # Simulated glasses. Never link this to the app.
       - package: MetaWearablesDAT
         product: MWDATMockDevice
     settings:
@@ -89,3 +94,6 @@ schemes:
         RayBanTranslatorTests: [test]
     test:
       targets: [RayBanTranslatorTests]
+      # Tests pair their own simulated glasses.
+      commandLineArguments:
+        -mockGlasses NO: true

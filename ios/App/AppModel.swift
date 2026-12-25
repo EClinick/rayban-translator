@@ -37,6 +37,9 @@ final class AppModel {
     let models = SpeechModels()
     let log = LatencyLog()
     let captions: CaptionController
+    #if DEBUG
+    let simulatedGlasses: SimulatedGlasses
+    #endif
 
     private(set) var state = State.stopped {
         didSet { if !isRestarting { captions.setTranslating(state == .starting || state == .running) } }
@@ -80,6 +83,9 @@ final class AppModel {
 
     init(captions: CaptionController? = nil) {
         self.captions = captions ?? CaptionController(display: CaptionConfiguration().makeDisplay())
+        #if DEBUG
+        simulatedGlasses = SimulatedGlasses(captions: self.captions)
+        #endif
         auth = ChatGPTAuth()
         chatGPT = ChatGPTTranslator(auth: auth)
         pair = LanguagePair.all.first { $0.id == UserDefaults.standard.string(forKey: "pair") } ?? LanguagePair.all[0]

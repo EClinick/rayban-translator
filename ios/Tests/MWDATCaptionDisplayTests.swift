@@ -2,6 +2,7 @@ import Foundation
 import MWDATCore
 import MWDATMockDevice
 import Testing
+import WebKit
 @testable import RayBanTranslator
 
 /// The real implementation against the glasses that Meta's toolkit simulates.
@@ -31,6 +32,70 @@ struct MWDATCaptionDisplayTests {
         await display.finishRegistration { throw RegistrationRequestError.networkUnavailable }
         #expect(captions.problem == "Connecting from Meta AI did not work. \(RegistrationRequestError.networkUnavailable.description)")
         #expect(captions.lifecycle == CaptionLifecycle())
+    }
+
+    /// What Meta's simulated lens shows, line by line.
+    private func text(on lens: UIView) async throws -> [String] {
+        func webView(in view: UIView) -> WKWebView? {
+            view as? WKWebView ?? view.subviews.lazy.compactMap { webView(in: $0) }.first
+        }
+        let page = try #require(webView(in: lens))
+        let text = try await page.evaluateJavaScript("document.getElementById('app')?.innerText") as? String ?? ""
+        return text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    @Test func mockGlassesShowWhatTheAppSends() async throws {
+        let defaults = UserDefaults(suiteName: "captions-\(UUID().uuidString)")!
+        let captions = CaptionController(display: MWDATCaptionDisplay(), defaults: defaults)
+        let simulated = SimulatedGlasses(captions: captions, defaults: defaults)
+        await simulated.setOn(true)
+        #expect(simulated.isOn)
+        #expect(simulated.problem == nil)
+        try await wait("ready: \(captions.lifecycle.status)") { captions.lifecycle.glasses == .ready && captions.isEnabled }
+        let lens = try #require(simulated.glasses).services.display.createPreviewView()
+        // Draws only on screen.
+        let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+        let screen = try #require(windows.first)
+        lens.frame = CGRect(x: 0, y: 0, width: 200, height: 200)
+        screen.addSubview(lens)
+        defer { lens.removeFromSuperview() }
+        func lensShows(_ lines: [String]) async throws {
+            var shown: [String] = []
+            for _ in 0..<500 {
+                shown = try await text(on: lens)
+                if shown == lines { return }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            Issue.record("The lens shows \(shown) instead of \(lines)")
+        }
+
+        captions.setTranslating(true)
+        try await wait("showing: \(captions.lifecycle.status)") { captions.lifecycle.session == .showing }
+        try await lensShows(["Captions on"])
+        captions.showsSource = true
+        captions.heard(1, "¿Está cerca la estación?")
+        captions.translated(1, "Walk straight for two blocks, then turn left.")
+        try await lensShows(["¿Está cerca la estación?", "Walk straight for two", "blocks, then turn left."])
+
+        simulated.setFolded(true)
+        try await wait("closed after folding") { captions.lifecycle.session == .closed }
+        simulated.setFolded(false)
+        try await wait("showing after unfolding: \(captions.lifecycle.status)") { captions.lifecycle.session == .showing }
+
+        simulated.setDisconnected(true)
+        try await wait("closed after disconnecting") { captions.lifecycle.session == .closed }
+        #expect(captions.lifecycle.glasses == .disconnected)
+        simulated.setDisconnected(false)
+        try await wait("showing after reconnecting: \(captions.lifecycle.status)") { captions.lifecycle.session == .showing }
+
+        captions.setTranslating(false)
+        try await wait("closed after stop") { captions.lifecycle.session == .closed }
+
+        await simulated.setOn(false)
+        #expect(!MockDeviceKit.shared.isEnabled)
+        try await wait("not connected any more") { !captions.isRegistered }
+        #expect(!captions.isEnabled)
+        #expect(defaults.object(forKey: "captions") == nil)
     }
 
     @Test func captionsFollowTheGlasses() async throws {

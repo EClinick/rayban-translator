@@ -76,6 +76,11 @@ final class CaptionController {
         do { try await display.register() } catch { problem = error.localizedDescription }
     }
 
+    #if DEBUG
+    /// Without asking Meta AI to connect.
+    func startToolkit() { display.activate() }
+    #endif
+
     func disconnect() async {
         problem = nil
         do {

@@ -115,6 +115,18 @@ Shows the translation in the lens while the glasses speak it, with Meta's [Weara
 
 **You have to do every step below yourself.** They need your Meta account, your ID and face, your iPhone and your glasses.
 
+### Try captions without glasses
+
+Meta's toolkit can simulate Ray-Ban Display. This needs no Meta account, Meta AI app, Developer Mode or glasses. Only the version you run from Xcode has it; TestFlight builds leave it out.
+
+1. Run the app from Xcode, on your iPhone or in a simulator.
+2. Tap the gear and turn on **Mock glasses**, below **Captions**. Allow **Bluetooth** if the iPhone asks. **Captions on glasses** turns on too.
+3. Tap **Done**. The black square on the main screen is the simulated lens. Meta's toolkit draws what this app sent it.
+4. Tap **Start** and let someone speak. The simulator has no speech recognition, so it needs the launch argument `-demo` (in Xcode under **Product > Scheme > Edit Scheme > Run > Arguments**), which plays a scripted conversation.
+5. Try **Fold**, **Unfold**, **Disconnect**, **Reconnect** and **Stop**. Captions close and open again as on real glasses.
+
+Turn **Mock glasses** off before you connect real glasses. The simulated lens does not show how readable the text is in daylight, how fast Bluetooth delivers it, or when the glasses switch the display off.
+
 ### 1. Verify a Meta developer account
 
 Since December 9, 2026, Meta lets only [verified developer accounts](https://wearables.developer.meta.com/docs/develop/verification/) use Developer Mode. Business **or** identity verification is enough. As a private person, choose identity verification; you do not need a business.
@@ -296,10 +308,10 @@ iOS 27 requires the entitlement `com.apple.developer.background-tasks.continued-
 | English to Thai, heard through Ray-Ban Display | Works on an iPhone |
 | Thai through Apple's servers, with the app's recognizer code | Works on macOS with a synthetic voice, including cuts at pauses and in mid-speech |
 | English recognition with the app's recognizer code | Works on macOS |
-| Captions, with the glasses that Meta's toolkit simulates | Work in the simulator, including folding and an outdated toolkit |
+| Captions, with the glasses that Meta's toolkit simulates | Work in the simulator, including folding, disconnecting and an outdated toolkit |
 | ChatGPT sign-in page | Opens from the app; a complete sign-in is not confirmed |
 
-**Not tested yet:** captions on real glasses, connecting through Meta AI, captions while sound plays or the screen is locked, a TestFlight upload with Meta's toolkit, Thai to English on an iPhone, Apple's rate limit and a real network outage (both only simulated), a locked screen, and calls and Siri. The simulator lists Thai as an on-device language, which the tested iPhone does not.
+**Not tested yet:** captions on real glasses, **Mock glasses** on an iPhone, connecting through Meta AI, captions while sound plays or the screen is locked, a TestFlight upload with Meta's toolkit, Thai to English on an iPhone, Apple's rate limit and a real network outage (both only simulated), a locked screen, and calls and Siri. The simulator lists Thai as an on-device language, which the tested iPhone does not.
 
 Not implemented, listed in Settings as such: gpt-realtime-translate, Soniox and Gemini Live Translate.
 
@@ -313,9 +325,9 @@ xcodebuild test -project RayBanTranslator.xcodeproj -scheme RayBanTranslator \
 
 - A simulator on a Mac without a mic hears only silence, so the app says the microphone is unavailable.
 - Use a simulator you have; `xcrun simctl list devices` lists them. Allow the Mac's microphone prompt for the simulator, or speech playback stalls.
-- Captions are in `App/Captions`. Only `MWDATCaptionDisplay.swift` uses Meta's toolkit; everything else depends on the `CaptionDisplay` protocol. The toolkit adds the URL scheme `raybantranslator`, the `bluetooth-central` background mode, a Bluetooth permission text and the `MWDAT` entry in `project.yml`. It needs no entitlements.
-- `MWDATMockDevice` simulates the glasses. Link it to the tests only.
+- Captions are in `App/Captions`. Only `MWDATCaptionDisplay.swift` and the Debug-only `SimulatedGlasses.swift` use Meta's toolkit; everything else depends on the `CaptionDisplay` protocol. The toolkit adds the URL scheme `raybantranslator`, the `bluetooth-central` background mode, a Bluetooth permission text and the `MWDAT` entry in `project.yml`. It needs no entitlements.
+- `MWDATMockDevice` simulates the glasses, for **Mock glasses** and the tests. Xcode cannot link a package in Debug only, so `EXCLUDED_SOURCE_FILE_NAMES` in `project.yml` keeps it out of Release. Import it only inside `#if DEBUG`.
 - After adding or removing files, run `xcodegen` (`brew install xcodegen`) and commit the project.
-- The launch argument `-demo` plays a scripted conversation. `-noOnDeviceSpeech th` makes the simulator treat Thai as an iPhone does.
+- The launch argument `-demo` plays a scripted conversation, and `-mockGlasses YES` starts with the simulated glasses. `-noOnDeviceSpeech th` makes the simulator treat Thai as an iPhone does.
 - Engines implement the protocols in `App/Providers/Protocols.swift`. `SpeechToSpeech` can replace all three stages. A recognizer such as Soniox implements `SpeechToText`, or `ServerSpeechService` if it also works in limited requests.
 - The place for a two-mic mode is marked `PHASE 2 HOOK: dualRoute` in `App/Audio/AudioRoute.swift`.

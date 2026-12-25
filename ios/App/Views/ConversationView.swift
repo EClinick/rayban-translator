@@ -16,6 +16,9 @@ struct ConversationView: View {
                 DirectionPicker()
                 StatusCard()
                 SetupCard()
+                #if DEBUG
+                SimulatedGlassesCard(simulated: model.simulatedGlasses)
+                #endif
                 TranscriptView()
             }
             .padding(.horizontal)

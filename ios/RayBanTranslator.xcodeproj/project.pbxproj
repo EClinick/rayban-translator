@@ -28,12 +28,14 @@
 		4EB41583BD0462B6BFB2300E /* LatencyStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF9E0864EB88FAA3F227D398 /* LatencyStats.swift */; };
 		503DE37F84706F0AB4EC6547 /* PipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D41CA69C13CC1CA1332D8F2 /* PipelineTests.swift */; };
 		51A533238A00F5F8A3BF36D4 /* LoopbackServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26534228999A3414245C7651 /* LoopbackServer.swift */; };
+		594B7F7E89999421B007D5F2 /* SimulatedGlasses.swift in Sources */ = {isa = PBXBuildFile; fileRef = D62765B241243C8841DC0A66 /* SimulatedGlasses.swift */; };
 		5EB9DAC8FD7A79F18717E77A /* SegmentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 286818E40CBF58C0C3116D8E /* SegmentationTests.swift */; };
 		65924CBD8679890951EABF25 /* ServerSpeechTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C753020DB601FEB2F1D3FC5 /* ServerSpeechTests.swift */; };
 		65C4ACC9605797C7035502A9 /* CaptionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 159285D4B5F5F397CC247206 /* CaptionSettings.swift */; };
 		70EE9815622461E94CF25505 /* MicTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8B4CE7542E78E6BCB89B84B /* MicTest.swift */; };
 		7176B12C06280DFBBF2D0039 /* ChatGPTTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7359D6885B7CD57E0C45F50B /* ChatGPTTests.swift */; };
 		7B7C408B87B83174C85FA112 /* ResponsesStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE9B61B508083DBF6BA8F54E /* ResponsesStream.swift */; };
+		7E9D2F190DF5023F3CFDEE76 /* MWDATMockDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 08A4141F139E452838E00BF8 /* MWDATMockDevice */; };
 		875A273E9BB45058236DC0C0 /* AudioRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F8299802D6A91DC41BC62E6 /* AudioRoute.swift */; };
 		877A1E8467E7D030252D6697 /* UtteranceAssembler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1369F3E10C6F620D9535078 /* UtteranceAssembler.swift */; };
 		8B181E608FD5E650FC9CC28A /* MicTestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 031CBFE8C8DCB6C946DAB50F /* MicTestView.swift */; };
@@ -132,6 +134,7 @@
 		C3B3F7F6A1831497300312E5 /* IDToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IDToken.swift; sourceTree = "<group>"; };
 		C592E9CE9CF1CD25E2BF8A05 /* OverlapJoin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlapJoin.swift; sourceTree = "<group>"; };
 		D089BBC7E09B4E587B28C89A /* AppleSpeechToText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSpeechToText.swift; sourceTree = "<group>"; };
+		D62765B241243C8841DC0A66 /* SimulatedGlasses.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedGlasses.swift; sourceTree = "<group>"; };
 		D680C471F4F0CE9C5FA2C1CF /* CancellationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CancellationTests.swift; sourceTree = "<group>"; };
 		D7BDE183F6A20EB978F8A917 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		D960DF25C35C40E69C03180B /* AudioTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioTests.swift; sourceTree = "<group>"; };
@@ -160,6 +163,7 @@
 			files = (
 				13031C0D12854FB82EA47E40 /* MWDATCore in Frameworks */,
 				F9437DA1ED224FFCE3E3CA25 /* MWDATDisplay in Frameworks */,
+				7E9D2F190DF5023F3CFDEE76 /* MWDATMockDevice in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -285,6 +289,7 @@
 				99D72A9E742CA183381C893F /* CaptionDisplay.swift */,
 				04E47029FD013C8C4618B62B /* CaptionLifecycle.swift */,
 				8840777EDD9200EFADC3CACF /* MWDATCaptionDisplay.swift */,
+				D62765B241243C8841DC0A66 /* SimulatedGlasses.swift */,
 			);
 			path = Captions;
 			sourceTree = "<group>";
@@ -362,6 +367,7 @@
 			packageProductDependencies = (
 				7E6371884BF9A6D22C46AA31 /* MWDATCore */,
 				BDD2AA70BA1D7ED425CEBAF3 /* MWDATDisplay */,
+				08A4141F139E452838E00BF8 /* MWDATMockDevice */,
 			);
 			productName = RayBanTranslator;
 			productReference = E18FDDF1CBB202F68132B38F /* RayBanTranslator.app */;
@@ -503,6 +509,7 @@
 				FFD6573D999944FDB75365A8 /* ServerSpeech.swift in Sources */,
 				DD43DA1CEF1C5777A8B34776 /* ServerSpeechToText.swift in Sources */,
 				F34F91D6D682025CBE70ED76 /* SettingsView.swift in Sources */,
+				594B7F7E89999421B007D5F2 /* SimulatedGlasses.swift in Sources */,
 				0EBA8FD87B58A19321DF5420 /* SoundLevel.swift in Sources */,
 				36ED00C1C50B0CA433B5E0A0 /* SpeechModelProblem.swift in Sources */,
 				C41FBE6BEF4E68DA980A976B /* SpeechModels.swift in Sources */,
@@ -692,6 +699,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
+				EXCLUDED_SOURCE_FILE_NAMES = "MWDATMockDevice*";
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -765,6 +773,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		08A4141F139E452838E00BF8 /* MWDATMockDevice */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4F5395DB7B4EEFCFE1E4082C /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
+			productName = MWDATMockDevice;
+		};
 		7E6371884BF9A6D22C46AA31 /* MWDATCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 4F5395DB7B4EEFCFE1E4082C /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
