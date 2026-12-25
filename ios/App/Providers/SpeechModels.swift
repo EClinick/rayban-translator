@@ -19,8 +19,6 @@ final class SpeechModels {
 
     private(set) var status: [Language: Status] = [:]
     private(set) var engine: [Language: String] = [:]
-    /// The languages being translated, which keep their models when iOS allows no more.
-    var inUse: Set<Language> = []
     private var broken: Set<Language> = []
     private let support: RecognitionSupport
 
@@ -62,7 +60,6 @@ final class SpeechModels {
             return
         }
         status[language] = .downloading(0)
-        await makeRoom(for: language)
         do {
             if let request = try await AssetInventory.assetInstallationRequest(supporting: [engine.module]) {
                 let progress = request.progress
@@ -79,27 +76,18 @@ final class SpeechModels {
             status[language] = .checking
             await check(language)
         } catch {
-            status[language] = .failed("\(error.localizedDescription) \(SpeechModelProblem.steps(language))")
+            status[language] = .failed(Self.downloadProblem(error, language))
         }
     }
 
     /// iOS limits how many languages one app may reserve, and refuses downloads beyond that.
-    private func makeRoom(for language: Language) async {
-        let reserved = await AssetInventory.reservedLocales
-        guard let spare = Self.spare(reserved, for: language, inUse: inUse, limit: AssetInventory.maximumReservedLocales),
-              await AssetInventory.release(reservedLocale: spare) else { return }
-        for other in Language.allCases where Self.isSame(spare, other) {
-            reportMissing(SpeechModelProblem(other, .notInstalled))
+    nonisolated static func downloadProblem(_ error: any Error, _ language: Language) -> String {
+        let code = error as NSError
+        guard code.domain == SFSpeechError.errorDomain,
+              code.code == SFSpeechError.Code.tooManyAssetLocalesAllocated.rawValue else {
+            return "\(error.localizedDescription) \(SpeechModelProblem.steps(language))"
         }
-    }
-
-    /// The reservation to give up for `language`. Nil if there is room, or if all the others are in use.
-    nonisolated static func spare(_ reserved: [Locale], for language: Language, inUse: Set<Language>, limit: Int) -> Locale? {
-        guard reserved.count >= limit, !reserved.contains(where: { isSame($0, language) }) else { return nil }
-        return reserved.first { locale in !inUse.contains { isSame(locale, $0) } }
-    }
-
-    private nonisolated static func isSame(_ locale: Locale, _ language: Language) -> Bool {
-        locale.language.languageCode == language.locale.language.languageCode
+        return "This device's speech-model limit was reached, so \(language.name) was not downloaded. Use a language "
+            + "marked Online (Apple), which needs no model, or remove a language in iOS Settings to free a slot."
     }
 }

@@ -85,7 +85,7 @@ open ios/RayBanTranslator.xcodeproj
 ## First run
 
 1. **Glasses.** Pair them in the Meta AI app as usual. Put them on, and check that they show as connected in the iPhone's **Settings > Bluetooth**.
-2. **Speech recognition.** In the app, tap the gear. Under **Speech recognition**, Thai shows **Online (Apple)** and needs no download. Tap **Download** for the other languages you want to hear, on Wi-Fi, and keep the app open until the check mark appears. iOS keeps speech models for only a few languages per app. When the list is full, a new download replaces a language you are not using.
+2. **Speech recognition.** In the app, tap the gear. Under **Speech recognition**, Thai shows **Online (Apple)** and needs no download. Tap **Download** for the other languages you want to hear, on Wi-Fi, and keep the app open until the check mark appears.
    For a language marked **Online (Apple)**, also check that **Enable Dictation** is on in the iPhone's **Settings > General > Keyboard**. Apple's online recognition can refuse to work without it.
 3. **Offline translation.** In the same screen, tap **Download** next to **Offline** and your two languages. The app uses it when ChatGPT is unavailable. Repeat this for each pair you use.
 4. **ChatGPT.** Tap **Continue with ChatGPT**, then **Continue**, and sign in. Allow the app to use your ChatGPT plan. Nothing has to be registered first. This plan usage is shared with Codex.

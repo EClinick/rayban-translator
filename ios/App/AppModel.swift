@@ -98,7 +98,6 @@ final class AppModel {
 
     func refresh() async {
         account = await auth.account()
-        models.inUse = [pair.first, pair.second]
         await models.check(pair.first)
         await models.check(pair.second)
     }

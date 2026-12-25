@@ -1,4 +1,5 @@
 import Foundation
+import Speech
 import Synchronization
 import Testing
 @testable import RayBanTranslator
@@ -502,14 +503,13 @@ struct RecognitionModeTests {
         #expect(models.mode(for: .spanish) == nil)
     }
 
-    @Test func aFullModelListGivesUpALanguageThatIsNotInUse() {
-        func spare(_ reserved: [String], _ language: Language, limit: Int = 3) -> String? {
-            SpeechModels.spare(reserved.map(Locale.init), for: language, inUse: [.english, .japanese], limit: limit)?.identifier
+    @Test func aFullModelListIsExplained() {
+        func problem(_ code: SFSpeechError.Code) -> String {
+            SpeechModels.downloadProblem(NSError(domain: SFSpeechError.errorDomain, code: code.rawValue), .korean)
         }
-        #expect(spare(["en_US", "fr_FR", "de_DE"], .japanese) == "fr_FR")
-        #expect(spare(["en_US", "fr_FR", "ja_JP"], .japanese) == nil)
-        #expect(spare(["en_US", "fr_FR"], .japanese) == nil)
-        #expect(spare(["en_US", "ja_JP"], .korean, limit: 2) == nil)
+        let full = problem(.tooManyAssetLocalesAllocated)
+        for part in ["speech-model limit was reached", "Korean", "Online (Apple)", "iOS Settings"] { #expect(full.contains(part)) }
+        #expect(!problem(.noModel).contains("limit"))
     }
 }
 
