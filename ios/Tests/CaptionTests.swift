@@ -182,7 +182,7 @@ struct CaptionLifecycleTests {
     @Test func glassesThatDoNotAnswerAreClosedAndRetried() {
         var lifecycle = lifecycle(.enabled(true), .registration(.registered), .glasses(.ready), .translating(true))
         #expect(lifecycle.handle(.timedOut) == [.close])
-        #expect(lifecycle.handle(.timedOut) == [.retry(after: CaptionLifecycle.retryDelays[0])])
+        #expect(lifecycle.handle(.timedOut) == [.giveUp, .retry(after: CaptionLifecycle.retryDelays[0])])
         #expect(lifecycle.session == .closed)
     }
 
@@ -232,7 +232,7 @@ struct CaptionLifecycleTests {
 
 @MainActor
 private final class FakeDisplay: CaptionDisplay {
-    enum Behavior { case works, refusesToOpen, refusesCaptions, hangs }
+    enum Behavior { case works, refusesToOpen, refusesCaptions, hangs, stallsClosing }
 
     var onEvent: ((CaptionLifecycle.Event) -> Void)?
     var behavior = Behavior.works
@@ -255,6 +255,8 @@ private final class FakeDisplay: CaptionDisplay {
     }
     func close() {
         closed += 1
+        // Only every second call gets through.
+        if behavior == .stallsClosing, closed % 2 == 1 { return }
         onEvent?(.ended(error: nil))
     }
     func show(_ caption: Caption) async throws {
@@ -356,6 +358,23 @@ struct CaptionControllerTests {
         }
         await captions.handle(url)
         #expect(captions.problem == nil)
+    }
+
+    @Test(arguments: [false, true]) func aStalledCloseIsGivenUp(startsAgain: Bool) async throws {
+        display.behavior = .stallsClosing
+        let captions = await connected()
+        captions.setTranslating(true)
+        #expect(captions.lifecycle.session == .showing)
+        captions.setTranslating(false)
+        #expect(captions.lifecycle.session == .closing)
+        if startsAgain { captions.setTranslating(true) }
+        try await wait { display.closed == 2 }
+        // Longer than another timeout would take.
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(display.closed == 2)
+        #expect(display.opened == (startsAgain ? 2 : 1))
+        #expect(captions.lifecycle.session == (startsAgain ? .showing : .closed))
+        #expect(captions.lifecycle.hold == nil)
     }
 
     @Test(arguments: [nil, true, false]) func simulatedGlassesDoNotChangeTheSavedChoice(saved: Bool?) {

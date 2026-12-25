@@ -39,6 +39,7 @@ final class CaptionController {
     @ObservationIgnored private var isSimulated = false
     /// Tells whether a problem was reported or cleared while something else was waiting.
     @ObservationIgnored private var problemChanges = 0
+    @ObservationIgnored private var isGivingUp = false
     @ObservationIgnored private var throttle: CaptionThrottle
     @ObservationIgnored private var phrases: [CaptionPhrase] = []
     @ObservationIgnored private var changedAt: TimeInterval?
@@ -223,6 +224,7 @@ final class CaptionController {
     // MARK: Lifecycle
 
     private func handle(_ event: CaptionLifecycle.Event) {
+        if isGivingUp, case .ended = event { return }
         let previous = lifecycle.session
         let effects = lifecycle.handle(event)
         if lifecycle.session != previous {
@@ -242,6 +244,11 @@ final class CaptionController {
             case .close:
                 after(timing.openOrClose, .timedOut)
                 display.close()
+            case .giveUp:
+                // The lifecycle has moved on, so this end must not count for the next session.
+                isGivingUp = true
+                display.close()
+                isGivingUp = false
             case .retry(let delay):
                 after(delay, .retryDue)
             }

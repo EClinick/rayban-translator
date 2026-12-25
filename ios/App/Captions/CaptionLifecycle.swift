@@ -53,6 +53,8 @@ struct CaptionLifecycle: Equatable, Sendable {
     enum Effect: Equatable, Sendable {
         case open
         case close
+        /// Closes again, without waiting for an answer.
+        case giveUp
         case retry(after: Duration)
     }
 
@@ -107,7 +109,7 @@ struct CaptionLifecycle: Equatable, Sendable {
                 timeoutReason = "The glasses did not answer."
                 session = .closing
                 return [.close]
-            case .closing: return ended(nil)
+            case .closing: return [.giveUp] + ended(nil)
             default: return []
             }
         case .showAgain:
