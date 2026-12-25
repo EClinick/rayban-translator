@@ -5,7 +5,7 @@ struct ConversationView: View {
     @State private var sheet: Sheet?
 
     private enum Sheet: String, Identifiable {
-        case stats, settings
+        case stats, settings, sessions
         var id: String { rawValue }
     }
 
@@ -27,6 +27,9 @@ struct ConversationView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Latency", systemImage: "chart.bar.xaxis") { sheet = .stats }
                 }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Sessions", systemImage: "list.bullet.rectangle") { sheet = .sessions }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Settings", systemImage: "gearshape") { sheet = .settings }
                 }
@@ -35,6 +38,7 @@ struct ConversationView: View {
                 switch sheet {
                 case .stats: StatsView()
                 case .settings: SettingsView()
+                case .sessions: SessionsView()
                 }
             }
             .alert("You're using your ChatGPT plan", isPresented: $model.showsPlanWelcome) {
@@ -250,6 +254,15 @@ private struct ControlBar: View {
             } else if let latency = model.lastLatency {
                 Text("Last phrase: \((latency / 1000).formatted(.number.precision(.fractionLength(2)))) s end to end")
                     .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+            }
+            HStack {
+                Button("Clear") { model.clearTranscript() }
+                    .buttonStyle(.bordered)
+                    .disabled(model.lines.isEmpty && model.partial.isEmpty)
+                if model.state == .running || model.state == .starting {
+                    Button("New session") { model.startNewSession() }
+                        .buttonStyle(.bordered)
+                }
             }
             HStack {
                 if model.state == .interrupted {

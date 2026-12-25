@@ -37,6 +37,7 @@ final class AppModel {
     let models = SpeechModels()
     let offline = OfflineLanguages()
     let log = LatencyLog()
+    let sessions = SessionStore()
 
     private(set) var state = State.stopped
     private(set) var lines: [Line] = []
@@ -49,6 +50,8 @@ final class AppModel {
     private(set) var isSigningIn = false
     private(set) var modelDescription: String?
     var showsPlanWelcome = false
+    /// Captions seam. See `TranscriptReset.swift`. Clear and New session call this.
+    var onTranscriptReset: (() -> Void)?
 
     var pair: LanguagePair { didSet { save(); if pair != oldValue { restart() } } }
     var translatorChoice: TranslatorChoice { didSet { save(); if translatorChoice != oldValue { restart() } } }
@@ -78,7 +81,7 @@ final class AppModel {
     private(set) var conversation: Task<Void, Never>?
     private var signIn: WebSignIn?
     /// Line IDs keep growing across restarts, while each pipeline counts from 1.
-    private var lineOffset = 0
+    private var live = LiveTranscript()
 
     init(route: AudioRoute = AudioRoute()) {
         self.route = route
@@ -109,6 +112,11 @@ final class AppModel {
 
     func dismissNotice() { notice = nil }
 
+    private func publishLive() {
+        lines = live.lines
+        partial = live.partial
+    }
+
     // MARK: Conversation
 
     func start() {
@@ -123,7 +131,24 @@ final class AppModel {
         conversation = nil
         endAudio()
         route.deactivate()
+        sessions.endCurrent()
         state = .stopped
+    }
+
+    /// Wipes the on-screen transcript. Listening and translation in flight keep going.
+    func clearTranscript() {
+        live.clear()
+        publishLive()
+        notifyTranscriptReset()
+    }
+
+    /// Starts a fresh session without stopping the microphone. The previous one stays in the list.
+    func startNewSession() {
+        guard state == .starting || state == .running else { return }
+        sessions.split(pair: pair)
+        live.clear()
+        publishLive()
+        notifyTranscriptReset()
     }
 
     private func restart() {
@@ -135,7 +160,8 @@ final class AppModel {
     private func endAudio() {
         microphone.stop()
         gate.setSpeaking(false)
-        partial = ""
+        live.clearPartial()
+        publishLive()
         recognitionStatus = nil
     }
 
@@ -144,6 +170,9 @@ final class AppModel {
             let (pipeline, audio) = try await prepare()
             try Task.checkCancellation()
             state = .running
+            live.beginPipeline()
+            sessions.beginPipeline()
+            sessions.begin(pair: pair)
             var run = pipeline.details
             run["kind"] = "iphone"
             for try await event in pipeline.run(audio: audio, from: source, to: target) {
@@ -232,15 +261,16 @@ final class AppModel {
     private func handle(_ event: ConversationEvent, _ run: [String: String]) async {
         switch event {
         case .partial(let text):
-            partial = text
+            live.applyPartial(text)
+            publishLive()
         case .heard(let id, let text):
-            partial = ""
-            if id == 1 { lineOffset = lines.last?.id ?? 0 }
-            lines.append(Line(id: lineOffset + id, source: text))
-            if lines.count > 200 { lines.removeFirst() }
+            live.applyHeard(pipelineID: id, text: text)
+            publishLive()
+            sessions.heard(pipelineID: id, text: text, displayID: live.displayID(for: id))
         case .translated(let id, let text):
-            guard let index = lines.lastIndex(where: { $0.id == lineOffset + id }) else { return }
-            lines[index].translation = text
+            live.applyTranslated(pipelineID: id, text: text)
+            publishLive()
+            sessions.translated(pipelineID: id, text: text)
         case .speaking(let speaking):
             gate.setPhoneSpeaker(route.outputIsPhoneSpeaker)
             gate.setSpeaking(speaking)
@@ -252,7 +282,7 @@ final class AppModel {
             if let latency = timing.milliseconds(.endToEnd) { lastLatency = latency }
             var run = run
             run["output"] = route.outputIsBluetooth ? "bluetooth" : route.outputIsPhoneSpeaker ? "iphone-speaker" : "other"
-            let line = lines.last { $0.id == lineOffset + id }
+            let line = live.line(for: id) ?? sessions.line(pipelineID: id)
             let text = logsText ? line.map { ["source": $0.source, "target": $0.translation] } : nil
             do { try await log.append(LatencyRecord(timing, run: run, text: text)) } catch {
                 notice = "Could not write the latency log. \(error.localizedDescription)"
