@@ -267,9 +267,11 @@ final class AppModel {
                 if let problem = SpeechModelProblem(error, language) { await models.reportMissing(problem) }
                 throw error
             }
-        }, translators: [appleTranslator()] + (account == nil ? [] : [chatGPT])) { [route, voice, prefersPhoneSpeaker] in
-            try await route.activate(.phoneMic, preferPhoneSpeaker: prefersPhoneSpeaker)
-            for try await _ in voice.speak($0, language: $1) {}
+        }, translators: [appleTranslator()] + (account == nil ? [] : [chatGPT])) { @MainActor [route, voice, prefersPhoneSpeaker] text, language in
+            // On the main actor, so that no cancellation fits between this and turning audio on.
+            try Task.checkCancellation()
+            try route.activate(.phoneMic, preferPhoneSpeaker: prefersPhoneSpeaker)
+            for try await _ in voice.speak(text, language: language) {}
         }
     }
 

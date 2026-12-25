@@ -79,6 +79,45 @@ struct CancellationTests {
         #expect(session.calls == ["deactivate"])
     }
 
+    @Test func aCancelledLanguageCheckStartsNoFurtherStep() async throws {
+        let later = Mutex(0)
+        // Repeated because the step's cancelled time limit can still end it first, and then nothing goes on anyway.
+        for _ in 0..<20 {
+            let check = Mutex<Task<Void, any Error>?>(nil)
+            let checker = LanguageChecker(
+                clip: { language in
+                    try await Task.sleep(for: .milliseconds(5))
+                    // A step that finishes normally just as it is cancelled.
+                    check.withLock { $0 }?.cancel()
+                    while !Task.isCancelled { await Task.yield() }
+                    return LanguageClip(text: "", audio: AudioChunk(samples: [0], sampleRate: 16_000, endTime: 0), source: .bundled)
+                },
+                recognize: { _, _ in
+                    later.withLock { $0 += 1 }
+                    return MicTest.Heard(text: "")
+                },
+                translators: [], speak: { _, _ in later.withLock { $0 += 1 } })
+            let task = Task { for try await _ in checker.steps(.english) {} }
+            check.withLock { $0 = task }
+            _ = await task.result
+        }
+        // The steps end on their own, after the stream has.
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(later.withLock { $0 } == 0)
+    }
+
+    @Test func aCancelledLanguageCheckDoesNotTurnAudioOn() async {
+        let session = FakeSession([phone])
+        let speak = AppModel(route: AudioRoute(session: session)).languageChecker().speak
+        await #expect(throws: CancellationError.self) {
+            try await Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                try await speak("ok", .english)
+            }.value
+        }
+        #expect(session.calls.isEmpty)
+    }
+
     @Test func aCancelledTranslatorDoesNotFallBack() async {
         // Cancelled requests end with this rather than with `CancellationError`.
         for failure: any Error in [CancellationError(), URLError(.cancelled)] {

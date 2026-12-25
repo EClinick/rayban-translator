@@ -133,6 +133,7 @@ struct LanguageChecker: Sendable {
         _ work: @escaping @Sendable (inout LanguageCheckStep) async throws -> (String, Value),
         check: (LanguageCheckStep) throws -> Void = { _ in }
     ) async throws -> (step: LanguageCheckStep, value: Value?) {
+        try Task.checkCancellation()
         let began = uptime()
         var step = LanguageCheckStep(kind: kind, engine: engine)
         var value: Value?
