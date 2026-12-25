@@ -152,6 +152,39 @@ struct OfflineTranslationTests {
         #expect(offline.status(Self.chinese) == .installed)
     }
 
+    @MainActor @Test func aModelReportedMissingAfterAnotherProblemIsRemembered() async {
+        let phone = Phone()
+        let offline = OfflineLanguages { _, _ in phone.status }
+        phone.status = .installed
+        await offline.requestEnded(Self.chinese, NSError(domain: "TranslationErrorDomain", code: 14))
+        let failed = offline.status(Self.chinese)
+        offline.reportMissing(Self.chinese)
+        #expect(offline.status(Self.chinese) == failed)
+        await offline.check(Self.chinese)
+        #expect(offline.status(Self.chinese) == failed && failed.canDownload)
+
+        phone.status = .supported
+        await offline.requestEnded(Self.chinese, nil)
+        #expect(offline.status(Self.chinese) == .unfinished)
+        phone.status = .installed
+        offline.reportMissing(Self.chinese)
+        await offline.check(Self.chinese)
+        #expect(offline.status(Self.chinese) == .needsDownload)
+    }
+
+    /// Start without the languages, download them in iOS Settings, come back.
+    @MainActor @Test func aDownloadOutsideTheAppCountsAfterAReport() async throws {
+        let phone = Phone()
+        let offline = OfflineLanguages { _, _ in phone.status }
+        await offline.check(Self.chinese)
+        offline.reportMissing(Self.chinese)
+        await offline.check(Self.chinese)
+        #expect(offline.status(Self.chinese) == .needsDownload)
+        phone.status = .installed
+        await offline.check(Self.chinese)
+        #expect(offline.status(Self.chinese) == .installed)
+    }
+
     // MARK: Locale identifiers
 
     @Test(arguments: Language.allCases)

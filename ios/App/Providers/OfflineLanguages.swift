@@ -86,9 +86,10 @@ final class OfflineLanguages {
 
     /// Offers the download again after a translation failed for lack of it, whatever iOS lists.
     func reportMissing(_ pair: LanguagePair) {
-        guard [.installed, .checking].contains(status(pair)) else { return }
+        guard status(pair) != .unsupported else { return }
         broken.insert(pair.languages)
-        pairs[pair.languages] = .needsDownload
+        // The other states already offer the download, and may explain more.
+        if [.installed, .checking].contains(status(pair)) { pairs[pair.languages] = .needsDownload }
     }
 
     nonisolated static func status(_ forward: LanguageAvailability.Status, _ backward: LanguageAvailability.Status) -> Status {

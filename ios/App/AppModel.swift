@@ -209,7 +209,11 @@ final class AppModel {
     private func appleTranslator() -> AppleTranslator {
         AppleTranslator { [offline] source, target in
             guard let pair = LanguagePair(source, target) else { return }
-            Task { @MainActor in offline.reportMissing(pair) }
+            Task { @MainActor in
+                offline.reportMissing(pair)
+                // Forgets the report if iOS lists the pair as missing too, so that a later download counts.
+                await offline.check(pair)
+            }
         }
     }
 
