@@ -15,6 +15,7 @@ struct Caption: Equatable, Sendable {
     var phraseIDs: Set<Int> = []
 
     static let listening = Caption(lines: [Line(text: "Captions on", isCurrent: false)])
+    static let blank = Caption(lines: [])
 }
 
 /// One thing the other person said, and as much of its translation as has arrived.

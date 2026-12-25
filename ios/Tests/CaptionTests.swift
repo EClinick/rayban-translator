@@ -437,6 +437,42 @@ struct CaptionControllerTests {
         #expect(display.opened == 2)
     }
 
+    @Test func blankWaitsForTheCaptionOnItsWay() async throws {
+        let captions = await connected()
+        captions.setTranslating(true)
+        try await wait { display.captions == [.listening] }
+        captions.heard(1, "ครับ")
+        captions.translated(1, "Hello.")
+        try await wait { display.attempts == 2 }
+        captions.blank()
+        try await wait { display.captions.last == .blank }
+        captions.translated(1, "Hello there.")
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(display.captions.last == .blank)
+        captions.heard(2, "ครับ")
+        captions.translated(2, "Again.")
+        try await wait { display.captions.last?.phraseIDs == [2] }
+    }
+
+    @Test(arguments: [false, true]) func clearAndNewSessionBlankTheGlasses(startsSession: Bool) async throws {
+        let captions = await connected()
+        let model = AppModel(captions: captions)
+        Demo.$isOn.withValue(true) { model.start() }
+        defer { model.stop() }
+        try await wait { display.captions.last?.phraseIDs.isEmpty == false }
+        let cleared = Set(model.lines.map(\.id))
+        let count = display.captions.count
+        if startsSession { model.startNewSession() } else { model.clearTranscript() }
+        #expect(model.lines.isEmpty)
+        try await wait { display.captions.dropFirst(count).contains(.blank) }
+        // The conversation goes on, without what was cleared.
+        try await wait { display.captions.last?.phraseIDs.isEmpty == false }
+        let blank = try #require(display.captions.lastIndex(of: .blank))
+        #expect(display.captions[blank...].allSatisfy { $0.phraseIDs.isDisjoint(with: cleared) })
+        #expect(captions.lifecycle.session == .showing)
+        #expect(model.state == .running)
+    }
+
     @Test func stopClosesTheDisplay() async throws {
         let captions = await connected()
         captions.setTranslating(true)

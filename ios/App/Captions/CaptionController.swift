@@ -148,6 +148,14 @@ final class CaptionController {
         refresh()
     }
 
+    /// Forgets what was said and takes it off the glasses. Translations still arriving for it are ignored.
+    func blank() {
+        settling?.cancel()
+        phrases = []
+        changedAt = nil
+        refresh()
+    }
+
     /// When the first caption of this phrase reached the glasses. Forgets it afterwards.
     func takeShownTime(_ id: Int) -> TimeInterval? { shownTimes.removeValue(forKey: id) }
 
@@ -164,7 +172,9 @@ final class CaptionController {
            let caption = formatter.caption(for: phrases, showsSource: showsSource) {
             return caption
         }
-        return onScreen ?? .listening
+        guard let onScreen else { return .listening }
+        // Its phrases are gone, so it has to go too.
+        return onScreen.phraseIDs.isEmpty ? onScreen : .blank
     }
 
     /// Sends the newest caption unless one is already on its way, which then picks up the newest.

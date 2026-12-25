@@ -76,6 +76,8 @@ struct MWDATCaptionDisplayTests {
         captions.heard(1, "¿Está cerca la estación?")
         captions.translated(1, "Walk straight for two blocks, then turn left.")
         try await lensShows(["¿Está cerca la estación?", "Walk straight for two", "blocks, then turn left."])
+        captions.blank()
+        try await lensShows([])
 
         simulated.setFolded(true)
         try await wait("closed after folding") { captions.lifecycle.session == .closed }
