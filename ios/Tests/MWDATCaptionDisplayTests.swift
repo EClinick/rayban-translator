@@ -98,6 +98,29 @@ struct MWDATCaptionDisplayTests {
         #expect(defaults.object(forKey: "captions") == nil)
     }
 
+    @Test func disconnectingFromMetaAITurnsMockGlassesOff() async throws {
+        let defaults = UserDefaults(suiteName: "captions-\(UUID().uuidString)")!
+        let captions = CaptionController(display: MWDATCaptionDisplay(), defaults: defaults)
+        let model = AppModel(captions: captions)
+        #expect(!model.simulatedGlasses.isOn)
+        // Twice, because the toolkit has to work again afterwards.
+        for _ in 1...2 {
+            await model.simulatedGlasses.setOn(true)
+            captions.setTranslating(true)
+            try await wait("showing: \(captions.lifecycle.status)") { captions.lifecycle.session == .showing }
+
+            await model.disconnectFromMetaAI()
+            #expect(!model.simulatedGlasses.isOn)
+            #expect(model.simulatedGlasses.glasses == nil)
+            #expect(!MockDeviceKit.shared.isEnabled)
+            #expect(!captions.isEnabled)
+            #expect(captions.problem == nil)
+            #expect(defaults.object(forKey: "captions") == nil)
+            try await wait("not connected any more") { !captions.isRegistered && captions.lifecycle.session == .closed }
+            captions.setTranslating(false)
+        }
+    }
+
     @Test func captionsFollowTheGlasses() async throws {
         let defaults = UserDefaults(suiteName: "captions-\(UUID().uuidString)")!
         let captions = CaptionController(display: MWDATCaptionDisplay(), defaults: defaults)

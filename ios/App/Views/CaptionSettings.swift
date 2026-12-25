@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CaptionSettings: View {
     let captions: CaptionController
+    let disconnect: () async -> Void
 
     var body: some View {
         @Bindable var captions = captions
@@ -19,7 +20,7 @@ struct CaptionSettings: View {
                 Label(problem, systemImage: "exclamationmark.triangle").font(.footnote)
             }
             if captions.isRegistered {
-                Button("Disconnect from Meta AI", role: .destructive) { Task { await captions.disconnect() } }
+                Button("Disconnect from Meta AI", role: .destructive) { Task { await disconnect() } }
             } else {
                 Button("Connect with Meta AI") { Task { await captions.connect() } }
                     .disabled(captions.lifecycle.registration == .registering)

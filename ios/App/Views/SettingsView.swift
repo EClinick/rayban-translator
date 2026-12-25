@@ -61,7 +61,7 @@ struct SettingsView: View {
                     Text("Use this when your partner should hear the translation. While the iPhone's speaker is talking, its microphone is muted.")
                 }
 
-                CaptionSettings(captions: model.captions)
+                CaptionSettings(captions: model.captions, disconnect: model.disconnectFromMetaAI)
                 #if DEBUG
                 SimulatedGlassesSettings(simulated: model.simulatedGlasses)
                 #endif

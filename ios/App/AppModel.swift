@@ -98,6 +98,14 @@ final class AppModel {
         }
     }
 
+    func disconnectFromMetaAI() async {
+        #if DEBUG
+        // The connection is simulated too, and goes away with the glasses.
+        if simulatedGlasses.isOn || simulatedGlasses.isChanging { return await simulatedGlasses.setOn(false) }
+        #endif
+        await captions.disconnect()
+    }
+
     private func save() {
         defaults.set(pair.id, forKey: "pair")
         defaults.set(isReversed, forKey: "reversed")

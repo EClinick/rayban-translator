@@ -125,7 +125,7 @@ Meta's toolkit can simulate Ray-Ban Display. This needs no Meta account, Meta AI
 4. Tap **Start** and let someone speak. The simulator has no speech recognition, so it needs the launch argument `-demo` (in Xcode under **Product > Scheme > Edit Scheme > Run > Arguments**), which plays a scripted conversation.
 5. Try **Fold**, **Unfold**, **Disconnect**, **Reconnect** and **Stop**. Captions close and open again as on real glasses.
 
-**Mock glasses** is off each time the app starts. Turn it off before you connect real glasses. The simulated lens does not show how readable the text is in daylight, how fast Bluetooth delivers it, or when the glasses switch the display off.
+**Mock glasses** is off each time the app starts. Turn it off, or tap **Disconnect from Meta AI**, before you connect real glasses. The simulated lens does not show how readable the text is in daylight, how fast Bluetooth delivers it, or when the glasses switch the display off.
 
 ### 1. Verify a Meta developer account
 
