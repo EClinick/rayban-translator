@@ -144,6 +144,13 @@ git pull
 open ios/RayBanTranslator.xcodeproj
 ```
 
+   Check that you have the right version. The first command prints `phase1-display-captions`, the second shows `raybantranslator://`. If the second prints nothing, this is another branch, which has no captions.
+
+```bash
+git branch --show-current
+grep -A2 AppLinkURLScheme ios/App/Info.plist
+```
+
    Xcode downloads Meta's toolkit the first time. Keep your `Local.xcconfig`; it needs no new lines.
 2. With the glasses on and the iPhone online, open the app, tap the gear, and under **Captions** tap **Connect with Meta AI**. Allow **Bluetooth**.
 3. Meta AI opens. Approve **Live Translator**. The app comes back, and **Captions on glasses** turns on.
@@ -183,7 +190,7 @@ If something fails, note the text under **Captions on glasses**.
 
 ### Values in Local.xcconfig
 
-Leave these out while you use Developer Mode. Without Developer Mode, the app must be registered as a project in the Wearables Developer Center, which also asks for an HTTPS link that this app does not have.
+Leave `META_APP_ID` and `CLIENT_TOKEN` out, or set both to `0`, while you use Developer Mode. It needs no project in the Wearables Developer Center, no **Universal link** there and no associated domain. Without Developer Mode, the app must be registered as a project in the Wearables Developer Center, which also asks for an HTTPS link that this app does not have.
 
 | Name | Value |
 | --- | --- |

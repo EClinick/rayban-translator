@@ -52,8 +52,9 @@ struct CaptionConfiguration: Equatable, Sendable {
     var clientToken: String
 
     init(appID: String, clientToken: String) {
-        self.appID = appID
-        self.clientToken = clientToken
+        // Meta's samples also write "0" for no value.
+        self.appID = appID == "0" ? "" : appID
+        self.clientToken = clientToken == "0" ? "" : clientToken
     }
 
     init(_ bundle: Bundle = .main) {
@@ -62,7 +63,7 @@ struct CaptionConfiguration: Equatable, Sendable {
     }
 
     /// Without an app ID the SDK works only while Developer Mode is on in Meta AI.
-    var usesDeveloperMode: Bool { appID.isEmpty || appID == "0" }
+    var usesDeveloperMode: Bool { appID.isEmpty }
 
     var problem: String? {
         if appID.hasPrefix("YOUR_") || clientToken.hasPrefix("YOUR_") {

@@ -431,13 +431,15 @@ struct CaptionControllerTests {
 
 struct CaptionConfigurationTests {
     @Test func developerModeNeedsNoValues() {
-        let configuration = CaptionConfiguration(appID: "", clientToken: "")
-        #expect(configuration.usesDeveloperMode)
-        #expect(configuration.problem == nil)
+        for (appID, token) in [("", ""), ("0", "0"), ("0", ""), ("", "0")] {
+            let configuration = CaptionConfiguration(appID: appID, clientToken: token)
+            #expect(configuration.usesDeveloperMode)
+            #expect(configuration.problem == nil)
+        }
         #expect(CaptionConfiguration(appID: "123", clientToken: "abc").problem == nil)
     }
 
-    @Test(arguments: [("123", ""), ("", "abc"), ("YOUR_META_APP_ID", "YOUR_CLIENT_TOKEN")])
+    @Test(arguments: [("123", ""), ("123", "0"), ("", "abc"), ("YOUR_META_APP_ID", "YOUR_CLIENT_TOKEN")])
     func halfFinishedValuesAreExplained(appID: String, token: String) {
         #expect(CaptionConfiguration(appID: appID, clientToken: token).problem?.contains("Local.xcconfig") == true)
     }
@@ -446,6 +448,8 @@ struct CaptionConfigurationTests {
         let info = try #require(Bundle.main.infoDictionary)
         let toolkit = try #require(info["MWDAT"] as? [String: Any])
         #expect(toolkit["AppLinkURLScheme"] as? String == "raybantranslator://")
+        let types = info["CFBundleURLTypes"] as? [[String: Any]]
+        #expect(types?.first?["CFBundleURLSchemes"] as? [String] == ["raybantranslator"])
         #expect((toolkit["Analytics"] as? [String: Any])?["OptOut"] as? Bool == true)
         #expect((info["UIBackgroundModes"] as? [String])?.contains("bluetooth-central") == true)
         #expect(info["NSBluetoothAlwaysUsageDescription"] is String)
