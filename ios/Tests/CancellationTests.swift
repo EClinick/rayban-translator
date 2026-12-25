@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import RayBanTranslator
 
@@ -76,5 +77,53 @@ struct CancellationTests {
         session.calls = []
         model.languageCheckEnded()
         #expect(session.calls == ["deactivate"])
+    }
+
+    @Test func aCancelledTranslatorDoesNotFallBack() async {
+        // Cancelled requests end with this rather than with `CancellationError`.
+        for failure: any Error in [CancellationError(), URLError(.cancelled)] {
+            let backup = Stopped(failure: CancellationError())
+            let translator = FallbackTranslator(Stopped(failure: failure, cancels: true), backup: backup)
+            await #expect(throws: CancellationError.self) {
+                try await Task { try await translator.prepare(from: .chinese, to: .english) }.value
+            }
+            await #expect(throws: CancellationError.self) {
+                try await Task { for try await _ in translator.translate("你好", from: .chinese, to: .english) {} }.value
+            }
+            #expect(backup.calls.withLock { $0 } == 0)
+        }
+    }
+
+    @Test func aCancelledBackupIsNotReportedAsAFailure() async {
+        let translator = FallbackTranslator(Stopped(failure: TranslationFailure.usageLimit), backup: Stopped(failure: CancellationError()))
+        await #expect(throws: CancellationError.self) { try await translator.prepare(from: .chinese, to: .english) }
+        await #expect(throws: CancellationError.self) {
+            for try await _ in translator.translate("你好", from: .chinese, to: .english) {}
+        }
+    }
+}
+
+/// Fails after optionally cancelling the task that asked, as Stop does during a request.
+private final class Stopped: Translator {
+    let name = "stopped"
+    let calls = Mutex(0)
+    private let failure: any Error
+    private let cancels: Bool
+
+    init(failure: any Error, cancels: Bool = false) {
+        self.failure = failure
+        self.cancels = cancels
+    }
+
+    func prepare(from source: Language, to target: Language) async throws {
+        calls.withLock { $0 += 1 }
+        if cancels { withUnsafeCurrentTask { $0?.cancel() } }
+        throw failure
+    }
+
+    func translate(_ text: String, from source: Language, to target: Language) -> AsyncThrowingStream<TranslationEvent, any Error> {
+        calls.withLock { $0 += 1 }
+        if cancels { withUnsafeCurrentTask { $0?.cancel() } }
+        return AsyncThrowingStream { $0.finish(throwing: failure) }
     }
 }
