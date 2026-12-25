@@ -101,6 +101,57 @@ struct OfflineTranslationTests {
         #expect(offline.status(Self.chinese) == .installed)
     }
 
+    @MainActor @Test(arguments: [14, 16])
+    func aFailedDownloadIsNotHiddenByWhatiOSLists(_ code: Int) async {
+        let offline = OfflineLanguages { _, _ in .installed }
+        await offline.check(Self.chinese)
+        offline.reportMissing(Self.chinese)
+        await offline.requestEnded(Self.chinese, NSError(domain: "TranslationErrorDomain", code: code))
+        for _ in 0..<2 {
+            guard case .failed = offline.status(Self.chinese) else {
+                Issue.record("\(offline.status(Self.chinese))")
+                return
+            }
+            await offline.check(Self.chinese)
+        }
+        #expect(offline.needsRow(Self.chinese) && offline.status(Self.chinese).canDownload)
+        await offline.requestEnded(Self.chinese, nil)
+        #expect(offline.status(Self.chinese) == .installed)
+    }
+
+    /// Without an earlier report, too.
+    @MainActor @Test func aFailureOutlivesTheCheckThatFollowsIt() async {
+        let offline = OfflineLanguages { _, _ in .installed }
+        await offline.requestEnded(Self.chinese, NSError(domain: "TranslationErrorDomain", code: 14))
+        guard case .failed = offline.status(Self.chinese) else {
+            Issue.record("\(offline.status(Self.chinese))")
+            return
+        }
+    }
+
+    @MainActor @Test func aCancelledDownloadKeepsOfferingABrokenPair() async {
+        let offline = OfflineLanguages { _, _ in .installed }
+        await offline.check(Self.chinese)
+        offline.reportMissing(Self.chinese)
+        await offline.requestEnded(Self.chinese, CancellationError())
+        #expect(offline.status(Self.chinese) == .needsDownload)
+    }
+
+    @MainActor @Test func aModelReportedMissingBeforeTheFirstCheckEndsIsStillOffered() async {
+        let phone = Phone()
+        let offline = OfflineLanguages { _, _ in phone.status }
+        phone.status = .installed
+        offline.reportMissing(Self.chinese)
+        await offline.check(Self.chinese)
+        #expect(offline.status(Self.chinese) == .needsDownload)
+        // Once iOS lists it as missing, a download outside the app counts.
+        phone.status = .supported
+        await offline.check(Self.chinese)
+        phone.status = .installed
+        await offline.check(Self.chinese)
+        #expect(offline.status(Self.chinese) == .installed)
+    }
+
     // MARK: Locale identifiers
 
     @Test(arguments: Language.allCases)

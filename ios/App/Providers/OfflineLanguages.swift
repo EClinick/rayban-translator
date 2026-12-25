@@ -18,6 +18,7 @@ final class OfflineLanguages {
     }
 
     private var pairs: [Set<Language>: Status] = [:]
+    /// Pairs that did not work although iOS lists them as installed.
     private var broken: Set<Set<Language>> = []
     /// The pair Apple's download sheet is open for.
     private var requested: Set<Language>?
@@ -30,11 +31,16 @@ final class OfflineLanguages {
 
     func status(_ pair: LanguagePair) -> Status { pairs[pair.languages] ?? .checking }
 
-    func check(_ pair: LanguagePair) async {
+    func check(_ pair: LanguagePair) async { await check(pair, keepsFailure: false) }
+
+    private func check(_ pair: LanguagePair, keepsFailure: Bool) async {
         let forward = await availability(pair.first, pair.second)
         let backward = await availability(pair.second, pair.first)
         let found = Self.status(forward, backward)
+        // iOS lists the pair correctly now, so it can be believed once it says installed.
+        if found != .installed { broken.remove(pair.languages) }
         switch (found, status(pair)) {
+        case (.installed, .failed) where keepsFailure || broken.contains(pair.languages): break
         case (.installed, _) where broken.contains(pair.languages): pairs[pair.languages] = .needsDownload
         // Keeps the explanation on screen until something changes.
         case (.needsDownload, .unfinished), (.needsDownload, .failed): break
@@ -62,19 +68,27 @@ final class OfflineLanguages {
     /// `prepareTranslation` also returns normally when the user closes the sheet without
     /// downloading, so only a new check tells whether the languages are there.
     func requestEnded(_ pair: LanguagePair, _ error: (any Error)?) async {
-        broken.remove(pair.languages)
-        pairs[pair.languages] = switch error {
-        case nil, is CancellationError: .unfinished
-        case let error?: .failed(AppleTranslationProblem(error, pair.first, pair.second).localizedDescription)
+        var hasFailed = false
+        switch error {
+        case nil:
+            broken.remove(pair.languages)
+            pairs[pair.languages] = .unfinished
+        case is CancellationError: pairs[pair.languages] = .unfinished
+        case let error?:
+            let problem = AppleTranslationProblem(error, pair.first, pair.second)
+            if problem.kind == .notInstalled { broken.insert(pair.languages) }
+            pairs[pair.languages] = .failed(problem.localizedDescription)
+            hasFailed = true
         }
-        await check(pair)
+        await check(pair, keepsFailure: hasFailed)
         requestDropped(pair)
     }
 
     /// Offers the download again after a translation failed for lack of it, whatever iOS lists.
     func reportMissing(_ pair: LanguagePair) {
-        if status(pair) == .installed { broken.insert(pair.languages) }
-        if [.installed, .checking].contains(status(pair)) { pairs[pair.languages] = .needsDownload }
+        guard [.installed, .checking].contains(status(pair)) else { return }
+        broken.insert(pair.languages)
+        pairs[pair.languages] = .needsDownload
     }
 
     nonisolated static func status(_ forward: LanguageAvailability.Status, _ backward: LanguageAvailability.Status) -> Status {
