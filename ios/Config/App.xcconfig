@@ -7,4 +7,8 @@ APP_BUNDLE_ID = com.example.raybantranslator
 // Your team, or empty to choose it in Xcode under Signing & Capabilities.
 DEVELOPMENT_TEAM =
 
+// For captions on Meta Ray-Ban Display. Empty means Meta AI's Developer Mode, which needs neither.
+META_APP_ID =
+CLIENT_TOKEN =
+
 #include? "Local.xcconfig"

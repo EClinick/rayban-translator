@@ -16,12 +16,28 @@ settings:
     SWIFT_VERSION: "6.0"
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  # Meta publishes binaries, and only on tags. Read its changelog before raising the version.
+  MetaWearablesDAT:
+    url: https://github.com/meta/meta-wearables-dat-ios
+    exactVersion: 1.2.0
 targets:
   RayBanTranslator:
     type: application
     platform: iOS
     sources: [App]
+    dependencies:
+      - package: MetaWearablesDAT
+        product: MWDATCore
+      - package: MetaWearablesDAT
+        product: MWDATDisplay
+      # Meta's simulated glasses, for Debug only. Release leaves the framework out below.
+      - package: MetaWearablesDAT
+        product: MWDATMockDevice
     settings:
+      configs:
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: MWDATMockDevice*
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -38,7 +54,21 @@ targets:
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIBackgroundModes: [audio]
+        # Captions reach the glasses over Bluetooth LE, also while the screen is locked.
+        UIBackgroundModes: [audio, bluetooth-central]
+        NSBluetoothAlwaysUsageDescription: Shows live captions on your Meta Ray-Ban Display glasses.
+        # Meta AI opens this URL after the user approves the app there.
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleTypeRole: Editor
+            CFBundleURLSchemes: [raybantranslator]
+        MWDAT:
+          AppLinkURLScheme: raybantranslator://
+          MetaAppID: $(META_APP_ID)
+          ClientToken: $(CLIENT_TOKEN)
+          TeamID: $(DEVELOPMENT_TEAM)
+          Analytics:
+            OptOut: true
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         ITSAppUsesNonExemptEncryption: false
@@ -50,6 +80,8 @@ targets:
     sources: [Tests]
     dependencies:
       - target: RayBanTranslator
+      - package: MetaWearablesDAT
+        product: MWDATMockDevice
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests

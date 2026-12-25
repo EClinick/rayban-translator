@@ -36,9 +36,15 @@ final class AppModel {
     let route = AudioRoute()
     let models = SpeechModels()
     let log = LatencyLog()
+    let captions: CaptionController
+    #if DEBUG
+    let simulatedGlasses: SimulatedGlasses
+    #endif
     let sessions = SessionStore()
 
-    private(set) var state = State.stopped
+    private(set) var state = State.stopped {
+        didSet { if !isRestarting { captions.setTranslating(state == .starting || state == .running) } }
+    }
     private(set) var lines: [Line] = []
     private(set) var partial = ""
     private(set) var notice: String?
@@ -75,8 +81,14 @@ final class AppModel {
     private var signIn: WebSignIn?
     /// Line IDs keep growing across restarts, while each pipeline counts from 1.
     private var live = LiveTranscript()
+    /// Keeps the captions open while the conversation starts again with new settings.
+    private var isRestarting = false
 
-    init() {
+    init(captions: CaptionController? = nil) {
+        self.captions = captions ?? CaptionController(display: CaptionConfiguration().makeDisplay())
+        #if DEBUG
+        simulatedGlasses = SimulatedGlasses(captions: self.captions)
+        #endif
         auth = ChatGPTAuth()
         chatGPT = ChatGPTTranslator(auth: auth)
         pair = LanguagePair.all.first { $0.id == UserDefaults.standard.string(forKey: "pair") } ?? LanguagePair.all[0]
@@ -84,9 +96,18 @@ final class AppModel {
         translatorChoice = defaults.string(forKey: "translator").flatMap(TranslatorChoice.init) ?? .chatGPT
         prefersPhoneSpeaker = defaults.bool(forKey: "phoneSpeaker")
         logsText = defaults.bool(forKey: "logText")
+        onTranscriptReset = { [weak self] in self?.captions.blank() }
         Task { [weak self, route] in
             for await event in route.interruptions { self?.handle(event) }
         }
+    }
+
+    func disconnectFromMetaAI() async {
+        #if DEBUG
+        // The connection is simulated too, and goes away with the glasses.
+        if simulatedGlasses.isOn || simulatedGlasses.isChanging { return await simulatedGlasses.setOn(false) }
+        #endif
+        await captions.disconnect()
     }
 
     private func save() {
@@ -146,6 +167,8 @@ final class AppModel {
 
     private func restart() {
         guard state == .starting || state == .running else { return }
+        isRestarting = true
+        defer { isRestarting = false }
         stop()
         start()
     }
@@ -246,13 +269,15 @@ final class AppModel {
             live.applyPartial(text)
             publishLive()
         case .heard(let id, let text):
-            live.applyHeard(pipelineID: id, text: text)
+            if let line = live.applyHeard(pipelineID: id, text: text) { captions.heard(line.id, text) }
             publishLive()
             sessions.heard(pipelineID: id, text: text, displayID: live.displayID(for: id))
         case .translated(let id, let text):
             live.applyTranslated(pipelineID: id, text: text)
             publishLive()
             sessions.translated(pipelineID: id, text: text)
+            // Ignores phrases that Clear removed.
+            captions.translated(live.displayID(for: id), text)
         case .speaking(let speaking):
             gate.setPhoneSpeaker(route.outputIsPhoneSpeaker)
             gate.setSpeaking(speaking)
@@ -260,7 +285,8 @@ final class AppModel {
             notice = text
         case .recognitionStatus(let text):
             recognitionStatus = text
-        case .finished(let id, let timing):
+        case .finished(let id, var timing):
+            timing.captionShown = captions.takeShownTime(live.displayID(for: id))
             if let latency = timing.milliseconds(.endToEnd) { lastLatency = latency }
             var run = run
             run["output"] = route.outputIsBluetooth ? "bluetooth" : route.outputIsPhoneSpeaker ? "iphone-speaker" : "other"
