@@ -12,7 +12,7 @@ final class MWDATCaptionDisplay: CaptionDisplay {
     private var wearables: (any WearablesInterface)?
     private var watching: [Task<Void, Never>] = []
     private var devices: [DeviceIdentifier: (device: Device, listener: any AnyListenerToken)] = [:]
-    private var current: OpenSession?
+    private(set) var current: OpenSession?
 
     func activate() {
         guard wearables == nil else { return }
@@ -157,15 +157,16 @@ final class MWDATCaptionDisplay: CaptionDisplay {
 
 /// One session with the glasses and its display. A session that has stopped cannot start again.
 @MainActor
-private final class OpenSession {
+final class OpenSession {
     var onEvent: ((CaptionLifecycle.Event) -> Void)?
 
     private let session: DeviceSession
-    private var display: Display?
+    private(set) var display: Display?
     private var displayListener: (any AnyListenerToken)?
     private var watching: [Task<Void, Never>] = []
     private var error: String?
     private var isClosing = false
+    private var hasDisplayStarted = false
 
     init(_ session: DeviceSession) { self.session = session }
 
@@ -186,8 +187,9 @@ private final class OpenSession {
     }
 
     func close() {
-        // Meta asks for the display to stop before its session. The second call does not wait for it.
-        if let display, !isClosing {
+        // Meta asks for the display to stop before its session. The second call does not wait for it,
+        // and a display that never started does not report that it stopped.
+        if let display, hasDisplayStarted, !isClosing {
             isClosing = true
             display.stop()
         } else {
@@ -244,14 +246,13 @@ private final class OpenSession {
             let (states, report) = AsyncStream.makeStream(of: DisplayState.self)
             displayListener = display.statePublisher.listen { report.yield($0) }
             watching.append(Task { [weak self] in
-                var hasStarted = false
                 for await state in states {
                     guard let self else { return }
                     switch state {
                     case .started:
-                        hasStarted = true
+                        self.hasDisplayStarted = true
                         if self.session.state == .started { self.onEvent?(.opened) }
-                    case .stopped where hasStarted || self.isClosing:
+                    case .stopped where self.hasDisplayStarted || self.isClosing:
                         self.session.stop()
                     default:
                         break

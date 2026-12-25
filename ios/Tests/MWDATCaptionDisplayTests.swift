@@ -166,6 +166,39 @@ struct MWDATCaptionDisplayTests {
         #expect(!MockDeviceKit.shared.isEnabled)
     }
 
+    @Test func closingBeforeTheDisplayStartsDoesNotWait() async throws {
+        let display = MWDATCaptionDisplay()
+        var glasses = CaptionLifecycle.Glasses.none
+        var opened = 0
+        var ended = 0
+        display.onEvent = {
+            switch $0 {
+            case .glasses(let new): glasses = new
+            case .opened: opened += 1
+            case .ended: ended += 1
+            default: break
+            }
+        }
+        display.activate()
+        MockDeviceKit.shared.enable()
+        let mock = try MockDeviceKit.shared.pairGlasses(model: .metaRayBanDisplay)
+        mock.powerOn()
+        mock.unfold()
+        mock.don()
+        try await wait("ready") { glasses == .ready }
+        display.open()
+        let start = uptime()
+        // The display starts a fraction of a millisecond after it is added.
+        while display.current?.display == nil, uptime() - start < 5 { await Task.yield() }
+        try #require(display.current?.display != nil)
+        display.close()
+        for _ in 0..<200 where ended == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(ended == 1)
+        #expect(opened == 0)
+        #expect(display.current == nil)
+        await MockDeviceKit.shared.disable()
+    }
+
     @Test func captionsFollowTheGlasses() async throws {
         let defaults = UserDefaults(suiteName: "captions-\(UUID().uuidString)")!
         let captions = CaptionController(display: MWDATCaptionDisplay(), defaults: defaults)
