@@ -54,7 +54,7 @@ struct LanguageCheckView: View {
     }
 
     private func run(_ languages: [Language]) {
-        check.run(languages, with: model.languageChecker(), describe: describe) { model.route.deactivate() }
+        check.run(languages, with: model.languageChecker(), describe: describe) { model.languageCheckEnded() }
     }
 
     private func describe(_ language: Language) -> (String, String) {

@@ -65,4 +65,16 @@ struct CancellationTests {
         #expect(test.results[.table]?.transcript == "kept")
         #expect(try test.files.map { try Data(contentsOf: $0) } == before)
     }
+
+    @Test func aLanguageCheckThatEndsLateLeavesTheConversationsAudioOn() {
+        let session = FakeSession([phone])
+        let model = AppModel(route: AudioRoute(session: session))
+        model.start()
+        model.languageCheckEnded()
+        #expect(session.calls.isEmpty)
+        model.stop()
+        session.calls = []
+        model.languageCheckEnded()
+        #expect(session.calls == ["deactivate"])
+    }
 }

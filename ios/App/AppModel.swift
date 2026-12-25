@@ -33,7 +33,7 @@ final class AppModel {
         var translation = ""
     }
 
-    let route = AudioRoute()
+    let route: AudioRoute
     let models = SpeechModels()
     let offline = OfflineLanguages()
     let log = LatencyLog()
@@ -80,7 +80,8 @@ final class AppModel {
     /// Line IDs keep growing across restarts, while each pipeline counts from 1.
     private var lineOffset = 0
 
-    init() {
+    init(route: AudioRoute = AudioRoute()) {
+        self.route = route
         auth = ChatGPTAuth()
         chatGPT = ChatGPTTranslator(auth: auth)
         pair = LanguagePair(savedIn: .standard)
@@ -270,6 +271,11 @@ final class AppModel {
             try await route.activate(.phoneMic, preferPhoneSpeaker: prefersPhoneSpeaker)
             for try await _ in voice.speak($0, language: $1) {}
         }
+    }
+
+    /// A cancelled check can end after the next conversation has started, which then owns the audio.
+    func languageCheckEnded() {
+        if !isActive { route.deactivate() }
     }
 
     // MARK: Interruptions
