@@ -133,6 +133,7 @@ struct OfflineTranslationTests {
             let problem = AppleTranslationProblem(error, .chinese, .english, isInstalled: isInstalled)
             #expect(problem.kind == .notInstalled)
             #expect(problem.localizedDescription.contains("one-time download for Mandarin Chinese and English"))
+            #expect(problem.localizedDescription.hasSuffix("Download them in Settings > Language check."))
         }
         #expect(AppleTranslationProblem(Self.code16, .chinese, .english).code == "TranslationErrorDomain 16")
         // Reports keep the code when the problem is passed on.

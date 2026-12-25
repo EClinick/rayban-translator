@@ -38,8 +38,8 @@ struct AppleTranslationProblem: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch kind {
         case .notInstalled:
-            "Apple Translation needs a one-time download for \(source.name) and \(target.name). Tap Download next to "
-                + "them, here or in Settings."
+            "Apple Translation needs a one-time download for \(source.name) and \(target.name). Download them in "
+                + "Settings > Language check."
         case .unsupported: "Apple Translation cannot translate \(source.name) to \(target.name) on this iPhone."
         case .failed(let explanation): "Apple Translation did not answer. \(explanation) (\(code))"
         }
