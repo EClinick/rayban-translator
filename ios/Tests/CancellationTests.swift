@@ -131,6 +131,26 @@ struct CancellationTests {
         }
     }
 
+    /// Needs a language this simulator can recognize.
+    @Test(.enabled { (try? await RecognitionSupport.apple.mode(for: .chinese)) != nil })
+    func aCancelledRecognitionIsNotAnEmptyResult() async {
+        await #expect(throws: CancellationError.self) {
+            try await Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                _ = try await MicTest.recognize(AudioChunk(samples: [0], sampleRate: 16_000, endTime: 0), .chinese)
+            }.value
+        }
+    }
+
+    @Test func aVoiceStoppedMidSentenceDidNotFinish() async throws {
+        let session = FakeSession([phone])
+        let speak = AppModel(route: AudioRoute(session: session)).languageChecker().speak
+        let speaking = Task { try await speak(MicTest.passage(.english), .english) }
+        while !session.calls.contains("activate") { try await Task.sleep(for: .milliseconds(10)) }
+        speaking.cancel()
+        await #expect(throws: CancellationError.self) { try await speaking.value }
+    }
+
     @Test func aCancelledSynthesisReturnsNoAudio() async {
         await #expect(throws: CancellationError.self) {
             try await Task {

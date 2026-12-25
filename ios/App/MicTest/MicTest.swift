@@ -345,6 +345,7 @@ final class MicTest {
         for try await event in mode.appleRecognizer(retries: false).events(from: audio, language: language) {
             if case .transcript(let transcript) = event, transcript.isFinal { finals.append(transcript) }
         }
+        try Task.checkCancellation()
         let confidences = finals.compactMap(\.confidence)
         return Heard(text: finals.map(\.text).joined(separator: language.spacing == .none ? "" : " "),
                      confidence: confidences.isEmpty ? nil : confidences.reduce(0, +) / Double(confidences.count),

@@ -277,6 +277,7 @@ final class AppModel {
             try Task.checkCancellation()
             try route.activate(.phoneMic, preferPhoneSpeaker: prefersPhoneSpeaker)
             for try await _ in voice.speak(text, language: language) {}
+            try Task.checkCancellation()
         }
     }
 
