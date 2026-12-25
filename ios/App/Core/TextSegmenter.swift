@@ -162,8 +162,9 @@ struct TextSegmenter: Sendable {
             guard !Self.isHiragana(first), !Self.dependents.contains(first), !Self.openers.contains(before) else { return }
             independent = start
             // A Japanese phrase usually ends in hiragana and the next one starts with something else.
+            // An early one would leave a very short piece.
             if Self.isHiragana(before), before != "お", before != "ご",
-               pending.distance(from: pending.startIndex, to: start) >= rules.minimum { phrase = start }
+               pending.distance(from: pending.startIndex, to: start) >= rules.maximum / 2 { phrase = start }
         }
         return phrase ?? independent ?? last ?? limit
     }

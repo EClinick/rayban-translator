@@ -130,6 +130,15 @@ struct SegmentationTests {
         #expect(pieces.last?.hasSuffix("行きませんか？") == true, "\(pieces)")
     }
 
+    @Test(arguments: ["東京都渋谷区神宮前三丁目国際交流会館第一会議室入口付近集合予定時刻変更",
+                      "インターナショナルコミュニケーションセンタープロジェクトマネージャー"])
+    func anEarlyJapanesePhraseBoundaryDoesNotWin(rest: String) throws {
+        let text = "私はとても" + rest
+        let pieces = split([text], .spoken(.japanese))
+        #expect(pieces.joined() == text)
+        #expect(try #require(pieces.first).count >= 30, "\(pieces)")
+    }
+
     @Test func onlyThaiSplitsAtPhraseSpaces() {
         for language in Language.allCases {
             #expect((TextSegmenter.Rules.spoken(language).spaceMinimum != nil) == (language == .thai))
